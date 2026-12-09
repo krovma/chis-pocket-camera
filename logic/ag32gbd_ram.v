@@ -7,6 +7,9 @@ module ag32gbd_ram (
     input                 Cart_nWR,
     input                 Cart_nRD,
     input                 Cart_nCS,
+    input                 Cart_Write,
+    input       [2:0]     Cart_WriteRegion,
+    input       [4:0]     Cart_WriteData,
     input                 sys_resetn,
     input                 sys_clock,
 
@@ -29,47 +32,24 @@ module ag32gbd_ram (
 
 reg [4:0] regRamBankId = 5'b0;
 reg ram_wren = 1'b0;
-reg [1:0] last_nWR = 2'b11;
 
-
-wire is_ram_bank_id_addr = (Cart_a[15:13] == 3'b010);
-wire is_ram_wren_addr = (Cart_a[15:13] == 3'b000);
+wire is_ram_bank_id_addr = (Cart_WriteRegion == 3'b010);
+wire is_ram_wren_addr = (Cart_WriteRegion == 3'b000);
 wire is_accessing_ram_addr = (Cart_a[15:13] == 3'b101);
 
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
-        last_nWR <= 2'b11;
-    end else begin 
-        last_nWR[1:0] <= {last_nWR[0], Cart_nWR};
-    end
-end
-
-
-always @(negedge sys_resetn or posedge sys_clock) begin
-    if (!sys_resetn) begin
         ram_wren <= 1'b0;
-    end else begin
-        if (last_nWR[1] && !last_nWR[0]) begin // negedge of ~WR
-            if (is_ram_wren_addr) begin
-                if (Cart_d[3:0] == 4'hA) begin
-                    ram_wren <= 1'b1;
-                end else begin
-                    ram_wren <= 1'b0;
-                end
-            end
-        end
+    end else if (Cart_Write && is_ram_wren_addr) begin
+        ram_wren <= (Cart_WriteData[3:0] == 4'hA);
     end
 end
 
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
         regRamBankId <= 5'b0;
-    end else begin
-        if (last_nWR[1] && !last_nWR[0]) begin // negedge of ~WR
-            if (is_ram_bank_id_addr) begin
-                regRamBankId [4:0] <= Cart_d[4:0];
-            end
-        end
+    end else if (Cart_Write && is_ram_bank_id_addr) begin
+        regRamBankId <= Cart_WriteData;
     end
 end
 

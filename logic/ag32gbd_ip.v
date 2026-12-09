@@ -126,10 +126,37 @@ assign slave_ahb_hready  = 1'b1;
 wire [22:14] output_rom_a;
 wire output_rom_nCS;
 
+// Sample the host bus and /WR together. Commit on the synchronized release
+// of /WR, using the last low sample so a change at the pins cannot retarget
+// the write. Only retain the address bits used by the register decoders.
+reg [2:0] cart_nwr_samples = 3'b111;
+reg [18:0] cart_write_sample, cart_write_sync, cart_write_previous;
+always @(negedge resetn or posedge sys_clock) begin
+    if (!resetn) begin
+        cart_nwr_samples <= 3'b111;
+        cart_write_sample <= 19'b0;
+        cart_write_sync <= 19'b0;
+        cart_write_previous <= 19'b0;
+    end else begin
+        cart_nwr_samples <= {cart_nwr_samples[1:0], top_nWR};
+        cart_write_sample <= {top_nCS, top_A[15:13], top_A[6:0], top_D};
+        cart_write_sync <= cart_write_sample;
+        cart_write_previous <= cart_write_sync;
+    end
+end
+
+wire cart_write_end = !cart_nwr_samples[2] && cart_nwr_samples[1];
+wire cart_write_ncs;
+wire [2:0] cart_write_region;
+wire [6:0] cart_write_addr;
+wire [7:0] cart_write_data;
+assign {cart_write_ncs, cart_write_region, cart_write_addr, cart_write_data} = cart_write_previous;
+
 ag32gbd_rom gbdrom(
     .Cart_a(top_A),
-    .Cart_d(top_D),
-    .Cart_nWR(top_nWR),
+    .Cart_Write(cart_write_end),
+    .Cart_WriteRegion(cart_write_region),
+    .Cart_WriteData(cart_write_data[5:0]),
 
     .sys_resetn(resetn),
     .sys_clock(sys_clock),
@@ -158,6 +185,9 @@ ag32gbd_ram gbdram(
     .Cart_nWR(top_nWR),
     .Cart_nRD(top_nRD),
     .Cart_nCS(top_nCS),
+    .Cart_Write(cart_write_end),
+    .Cart_WriteRegion(cart_write_region),
+    .Cart_WriteData(cart_write_data[4:0]),
 
     .sys_resetn(resetn),
     .sys_clock(sys_clock),
@@ -268,10 +298,11 @@ wire                 Flag_CamCaptureFinish;
 
 ag32gbd_reg gbdreg(
     .Cart_a(top_A),
-    .Cart_d(top_D),
     .Cart_nRD(top_nRD),
-    .Cart_nWR(top_nWR),
     .Cart_nCS(top_nCS),
+    .Cart_Write(cart_write_end && !cart_write_ncs && cart_write_region == 3'b101),
+    .Cart_WriteAddr(cart_write_addr),
+    .Cart_WriteData(cart_write_data),
 
     .sys_resetn(resetn),
     .sys_clock(sys_clock),

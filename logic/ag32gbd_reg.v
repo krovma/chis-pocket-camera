@@ -5,10 +5,11 @@
 
 module ag32gbd_reg (
     input       [15:0]    Cart_a,
-    inout       [7:0]     Cart_d,
     input                 Cart_nRD,
-    input                 Cart_nWR,
     input                 Cart_nCS,
+    input                 Cart_Write,
+    input       [6:0]     Cart_WriteAddr,
+    input       [7:0]     Cart_WriteData,
 
     input                 sys_resetn,
     input                 sys_clock,
@@ -34,10 +35,10 @@ module ag32gbd_reg (
 );
 
 wire is_accessing_ram_addr = (Cart_a[15:13] == 3'b101 && !Cart_nCS);
-wire is_accessing_reg = (Ram_bank_id == 5'h10 && is_accessing_ram_addr);
+wire is_reg_bank = (Ram_bank_id == 5'h10);
+wire is_accessing_reg = is_reg_bank && is_accessing_ram_addr;
 wire [6:0] reg_addr = Cart_a[6:0]; // only low 7-bit address is valid for reg, reg loops per 80h
 
-reg [1:0] last_nWR = 2'b11;
 reg [1:0] last_nCS = 2'b11;
 reg [1:0] last_CamCaptureFinish = 2'b00;
 
@@ -45,14 +46,6 @@ function [9:0] RegAddrToBramAddr;
     input [6:0] RegAddr;
     RegAddrToBramAddr = (RegAddr - 7'd6) | 10'h200;
 endfunction
-
-always @(negedge sys_resetn or posedge sys_clock) begin
-    if (!sys_resetn) begin
-        last_nWR <= 2'b11;
-    end else begin 
-        last_nWR[1:0] <= {last_nWR[0], Cart_nWR};
-    end
-end
 
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
@@ -89,26 +82,21 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                 Bram_Addr <= 10'b0;
                 Bram_Data <= 8'b0;
             end
-        end else begin
-            if (last_nWR[1] && !last_nWR[0]) begin // negedge of nWR
-                if (is_accessing_reg) begin
-                    // write reg or bram
-                    case(reg_addr)
-                        7'h00: Reg_A000[7:0] <= Cart_d[7:0];
-                        7'h01: Reg_A001[7:0] <= Cart_d[7:0];
-                        7'h02: Reg_A002[7:0] <= Cart_d[7:0];
-                        7'h03: Reg_A003[7:0] <= Cart_d[7:0];
-                        7'h04: Reg_A004[7:0] <= Cart_d[7:0];
-                        7'h05: Reg_A005[7:0] <= Cart_d[7:0];
-                        default: begin
-                            Bram_Req_Write <= 1'b1;
-                            Bram_Addr <= RegAddrToBramAddr(reg_addr);
-                            Bram_Data <= Cart_d[7:0];
-                        end
-                    endcase
+        end else if (Cart_Write && is_reg_bank) begin
+            case (Cart_WriteAddr)
+                7'h00: Reg_A000 <= Cart_WriteData;
+                7'h01: Reg_A001 <= Cart_WriteData;
+                7'h02: Reg_A002 <= Cart_WriteData;
+                7'h03: Reg_A003 <= Cart_WriteData;
+                7'h04: Reg_A004 <= Cart_WriteData;
+                7'h05: Reg_A005 <= Cart_WriteData;
+                default: begin
+                    Bram_Req_Write <= 1'b1;
+                    Bram_Addr <= RegAddrToBramAddr(Cart_WriteAddr);
+                    Bram_Data <= Cart_WriteData;
                 end
-            end // if negedge of nWR
-        end // bram_req_write
+            endcase
+        end
         
         if (!last_CamCaptureFinish[1] && last_CamCaptureFinish[0]) begin
             Reg_A000[7:0] <= 8'd0;
