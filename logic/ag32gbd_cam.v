@@ -42,7 +42,7 @@ module ag32gbd_cam (
 );
 
 // input params
-wire [18:0] exposure_steps_xck = {Reg_A002[7:0], Reg_A003[7:0], 3'b000}; // (A002 << 8 + A003) * 8
+wire [18:0] exposure_steps_xck = {Reg_A002[7:0], Reg_A003[7:0], 3'b000}; // ((A002 << 8) + A003) * 8
 wire Nbit = Reg_A001[7];
 wire [14:0] reading_xck = Nbit ? 15'd16128 : 15'd16384;
 //wire [14:0] reading_xck = 15'd16384;
@@ -94,7 +94,7 @@ localparam  S_WAIT1     = 11'b0_00001_00000;
 localparam  S_READ      = 11'b0_00010_00000;
 localparam  S_WAIT2     = 11'b0_00100_00000;
 localparam  S_RESET1    = 11'b0_01000_00000;
-localparam  S_FINISH    = 11'b0_10000_00000; // wait a few clocks to fully reset
+localparam  S_FINISH    = 11'b0_10000_00000; // wait for RAM writer to finish
 
 localparam  S_CONFIG_R1 = 3'b001;
 localparam  S_CONFIG_R2 = 3'b010;
@@ -321,7 +321,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                 Sens_START <= 0;
             end
         end
-        // set start at negedge of clk, reset and advance at next negedge
+        // set start at posedge of Cart_CLK, reset and advance at next posedge
         S_START: begin
             if (!Last_CLK_Reg[1] && Last_CLK_Reg[0]) begin
                 if (!Sens_START) begin
@@ -457,7 +457,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
         end
 
         S_RESET1: begin
-            BlockBufferDataReady <= 1'b0; // finish last block
+            BlockBufferDataReady <= 1'b0; // clear block-ready flag to mark block finished
             if (Last_XCK_Reg[1] && !Last_XCK_Reg[0]) begin
                 if (!reset_pulse_send) begin
                     Sens_RESET <= 0;

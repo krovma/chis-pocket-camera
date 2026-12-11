@@ -69,11 +69,11 @@ assign slave_ahb_hready  = 1'b1;
 //            [002] -> .....
 //      ...                                                                   [01F] -> [2'b(0,124) 2'b(0,125) 2'b(0,126) 2'b(0,127)]
 //      Row 1 [020] -> [2'b(1,0) 2'b(1,1) 2'b(1,2) 2'b(1,3)]                  [021] -> [2'b(1,4) 2'b(1,5) 2'b(1,6) 2'b(1,7)]
-//      ... Row2 - Row7: 040 060 080 0A0 0C0 0F0
+//      ... Row2 - Row7: 040 060 080 0A0 0C0 0E0
 //      End   [0FE] -> [2'b(7,120) 2'b(7,121) 2'b(7,122) 2'b(7,123)]          [0FF] -> [2'b(7,124) 2'b(7,125) 2'b(7,126) 2'b(7,127)]
 //  100-1FF output image buffer B
 //
-//  200-235 compare matrix (cam reg a006-a035 shifted to [200:22F])
+//  200-22F compare matrix (cam reg a006-a035 shifted to [200:22F])
 //////////////////
 
 // localparam [9:0] CompMat = 10'h200;
