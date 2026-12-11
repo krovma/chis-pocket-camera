@@ -1,0 +1,18 @@
+flowchart TB
+  SENSOR["CONN3 → M64282FP<br/>Pin 9: 5V0; pin 1: GND"]
+  R["R3 · 1 kΩ"]
+  N(("SENS_VO_ADC"))
+  C["C11 · 180 pF<br/>Other terminal to GND"]
+  D["D1 · BAT54W<br/>Anode to ADC; cathode to 3V3"]
+  FB["3V3 → FB1 → VDDA<br/>U2.21 VREFP / U2.22 VDDA"]
+  ADC["U2.15 · ADC_IN10<br/>alta_adc · 12 bits"]
+  SMP["sampler<br/>db[11:4] → L/M/H comparison<br/>2bpp output"]
+  SENSOR -->|"Pin 2 · SENS_VOUT"| R
+  R --- N
+  N --- C
+  N --- D
+  FB -.->|"Analog supply / reference"| ADC
+  N --> ADC
+  ADC --> SMP
+  classDef analog fill:#fff3d9,stroke:#977027,color:#513d14
+  class R,N,C,D,FB analog

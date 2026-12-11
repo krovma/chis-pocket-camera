@@ -1,0 +1,69 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P........................"
+    },
+    {
+      "name": "Gbd_Writing_Ram",
+      "wave": "1........................"
+    },
+    {
+      "name": "RAM_nCS",
+      "wave": "0........................"
+    },
+    {
+      "name": "RAM_nWE",
+      "wave": "01.......0............1.."
+    },
+    {
+      "name": "RAM_addr[11:0]",
+      "wave": "2...3....................",
+      "data": [
+        "0x000",
+        "0x001"
+      ]
+    },
+    {
+      "name": "RAM_DQ[7:0]",
+      "wave": "2..........3.............",
+      "data": [
+        "low bitplane",
+        "high bitplane"
+      ]
+    },
+    {
+      "name": "nWE low width",
+      "node": ".........A............B.."
+    },
+    {
+      "name": "data setup",
+      "node": "...........C..........D.."
+    },
+    {
+      "name": "nWE high gap",
+      "node": ".E.......F..............."
+    },
+    {
+      "name": "address hold after first write",
+      "node": ".G..H...................."
+    }
+  ],
+  "head": {
+    "text": "First 8-pixel group: high-bitplane write and byte spacing",
+    "tick": 40
+  },
+  "config": {
+    "hscale": 1,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "System cycle c_n; c0 accepts the block; each tick = 10 ns; nWE rising edge latches data"
+  },
+  "edge": [
+    "A<->B 130 ns",
+    "C<->D 110 ns",
+    "E<->F 80 ns",
+    "G<->H 30 ns"
+  ]
+}

@@ -1,0 +1,4 @@
+BUS_WRITE bank=23 expected=23
+REG_WRITE a000=fe expected=fe
+REG_READ valid=1 data=fe
+REG_RELEASE nrd=1 ncs=1 valid=1 data=fe

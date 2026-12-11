@@ -1,0 +1,18 @@
+flowchart TB
+  SENSOR["CONN3 → M64282FP<br/>9 脚：5V0；1 脚：GND"]
+  R["R3 · 1 kΩ"]
+  N(("SENS_VO_ADC"))
+  C["C11 · 180 pF<br/>另一端接 GND"]
+  D["D1 · BAT54W<br/>A 接 ADC；K 接 3V3"]
+  FB["3V3 → FB1 → VDDA<br/>U2.21 VREFP / U2.22 VDDA"]
+  ADC["U2.15 · ADC_IN10<br/>alta_adc · 12 bit"]
+  SMP["sampler<br/>取 db[11:4] → L/M/H 比较<br/>输出 2bpp"]
+  SENSOR -->|"2 脚 · SENS_VOUT"| R
+  R --- N
+  N --- C
+  N --- D
+  FB -.->|"模拟供电 / 参考"| ADC
+  N --> ADC
+  ADC --> SMP
+  classDef analog fill:#fff3d9,stroke:#977027,color:#513d14
+  class R,N,C,D,FB analog

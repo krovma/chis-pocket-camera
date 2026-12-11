@@ -1,0 +1,25 @@
+flowchart TB
+  V5["CONN2.1 · 5V0"]
+  SENSOR["CONN3.9<br/>5V0 camera supply"]
+  LDO["U1 · TLV75733PDBVR<br/>IN / EN tied to 5V0"]
+  V3["3V3<br/>AG32 / FRAM / Flash supply"]
+  X1["X1 · 25 MHz active oscillator<br/>VDD / Enable tied to 3V3"]
+  CLK["U2.12 OSC_IN<br/>AG32 system clock configuration"]
+  SYS["SYSCLK = 100 MHz<br/>sys_clock · 10 ns"]
+  ADC["BUSCLK = 12.5 MHz<br/>adc_clock · 80 ns"]
+  PHI["CONN2.2 → RN6 → U2.80<br/>PHI ≈ 1.048576 MHz"]
+  CAM["cam detects PHI using sys_clock<br/>Toggles XCK on each PHI rising edge"]
+  XCK["U2.17 → CONN3.4<br/>XCK ≈ 524.288 kHz"]
+  V5 --> LDO --> V3
+  V5 --> SENSOR
+  V3 --> X1
+  X1 -->|"OUT · pin 3"| CLK
+  CLK --> SYS
+  CLK --> ADC
+  SYS --> CAM
+  PHI --> CAM
+  CAM --> XCK
+  classDef power fill:#fff3d9,stroke:#977027,color:#513d14
+  classDef clock fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  class V5,LDO,V3,SENSOR power
+  class X1,CLK,SYS,ADC,PHI,CAM,XCK clock

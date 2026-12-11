@@ -1,0 +1,88 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P......"
+    },
+    {
+      "name": "top_nWR",
+      "wave": "0..1..........",
+      "period": 0.5
+    },
+    {
+      "name": "引脚 {nCS, A, D}",
+      "wave": "2..3..........",
+      "data": [
+        "T",
+        "U"
+      ],
+      "period": 0.5
+    },
+    {
+      "name": "cart_nwr_samples",
+      "wave": "2.345..",
+      "data": [
+        "000",
+        "001",
+        "011",
+        "111"
+      ]
+    },
+    {
+      "name": "cart_write_sample",
+      "wave": "2.3....",
+      "data": [
+        "T",
+        "U"
+      ],
+      "node": ".A....."
+    },
+    {
+      "name": "cart_write_sync",
+      "wave": "2..3...",
+      "data": [
+        "T",
+        "U"
+      ],
+      "node": "..B...."
+    },
+    {
+      "name": "cart_write_previous",
+      "wave": "2...3..",
+      "data": [
+        "T",
+        "U"
+      ],
+      "node": "...C..."
+    },
+    {
+      "name": "cart_write_end",
+      "wave": "0..10.."
+    },
+    {
+      "name": "目标寄存器",
+      "wave": "2...3..",
+      "data": [
+        "旧值",
+        "T"
+      ],
+      "node": "....D.."
+    }
+  ],
+  "head": {
+    "text": "控制寄存器写：采样、同步与提交",
+    "tick": -1
+  },
+  "config": {
+    "hscale": 3,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "系统沿编号 e_n；Tsys = 10 ns；e3 提交沿前的 previous = T"
+  },
+  "edge": [
+    "A->B",
+    "B->C",
+    "C->D"
+  ]
+}

@@ -1,0 +1,25 @@
+flowchart TB
+  V5["CONN2.1 · 5V0"]
+  SENSOR["CONN3.9<br/>相机供电 5V0"]
+  LDO["U1 · TLV75733PDBVR<br/>IN / EN 接 5V0"]
+  V3["3V3<br/>AG32 / FRAM / Flash 供电"]
+  X1["X1 · 25 MHz 有源振荡器<br/>VDD / Enable 接 3V3"]
+  CLK["U2.12 OSC_IN<br/>AG32 系统时钟配置"]
+  SYS["SYSCLK = 100 MHz<br/>sys_clock · 10 ns"]
+  ADC["BUSCLK = 12.5 MHz<br/>adc_clock · 80 ns"]
+  PHI["CONN2.2 → RN6 → U2.80<br/>PHI ≈ 1.048576 MHz"]
+  CAM["cam 在 sys_clock 下检测 PHI<br/>每次 PHI 上升沿翻转 XCK"]
+  XCK["U2.17 → CONN3.4<br/>XCK ≈ 524.288 kHz"]
+  V5 --> LDO --> V3
+  V5 --> SENSOR
+  V3 --> X1
+  X1 -->|"OUT · 3 脚"| CLK
+  CLK --> SYS
+  CLK --> ADC
+  SYS --> CAM
+  PHI --> CAM
+  CAM --> XCK
+  classDef power fill:#fff3d9,stroke:#977027,color:#513d14
+  classDef clock fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  class V5,LDO,V3,SENSOR power
+  class X1,CLK,SYS,ADC,PHI,CAM,XCK clock

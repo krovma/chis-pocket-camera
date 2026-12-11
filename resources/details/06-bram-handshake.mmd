@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant U as 请求方
+  participant F as bram_ctrl FSM
+  participant M as block_ram
+  U->>F: e0 前 RequestRead=1，地址稳定
+  Note over F: e0：Idle 接受请求<br/>锁存地址，rden=1
+  F->>M: e1：同步存储器读取
+  Note over F: e2：rden=0<br/>等待读数据
+  M-->>F: 数据输出稳定
+  F->>U: e3：锁存输出，DataReady=1
+  U->>F: e4：观察 Ready，撤销 Request
+  Note over F: e4：Ready=0，FSM 返回 Idle
+  Note over U,F: e5：可以接受下一个请求
+  Note over U,F: A/B 读均为 e0→e3；缓冲写 e0→e2；阈值写 e0→e3

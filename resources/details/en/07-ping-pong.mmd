@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph S0["Phase 0 · FlipBuffer=0"]
+    C0["cam: rows 0…7<br/>1024 pixels / 256 bytes"] --> A0[("A: 0x000–0x0FF<br/>Port A writes")]
+    B0[("B: 0x100–0x1FF<br/>Waiting to be filled")] -.-> W0["writer: IDLE"]
+  end
+  subgraph S1["Phase 1 · Row 7 complete (8 rows), FlipBuffer=1"]
+    C1["cam: rows 8…15"] --> B1[("B: port A writes")]
+    A1[("A: previous complete block<br/>Port B reads")] --> W1["writer: about 65.39 μs<br/>Convert to tiles → FRAM 0x000–0x0FF"]
+  end
+  subgraph S2["Phase 2 · Next block complete, FlipBuffer=0"]
+    C2["cam: rows 16…23"] --> A2[("A: port A writes")]
+    B2[("B: previous complete block<br/>Port B reads")] --> W2["writer → FRAM 0x100–0x1FF"]
+  end
+  S0 -->|"Flip + BlockDataReady"| S1
+  S1 -->|"Flip again after about 1024 TXCK"| S2
+  N["Capture: about 1.953 ms per block; transfer: about 65.39 μs<br/>Writer returns to IDLE and waits for the next block notification"]
+  S2 --> N

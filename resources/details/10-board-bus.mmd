@@ -1,0 +1,19 @@
+flowchart TB
+  GB["CONN2 · Game Boy 金手指<br/>A0–A15 / D0–D7 / CLK / nWR / nRD / nCS"]
+  RN["RN1–RN7 · 每路 100 Ω 串阻<br/>EXT_* 网络 → 板内同名网络"]
+  BUS["卡带内部总线<br/>地址 / 数据 / 读写控制"]
+  AG["U2 · AG32VF303VCT6<br/>rom 分页 / ram 仲裁 / reg 读写"]
+  FLASH[("U4 · MX29GL640ETTI-70G<br/>BYTE# 接地，x8 组织")]
+  FRAM[("U3 · FM28V100-TGTR<br/>128K × 8 bit")]
+  CAM["cam → sampler → BRAM → writer<br/>图像数据生成路径"]
+  GB <--> RN
+  RN <--> BUS
+  BUS <-->|"完整地址 / D / 控制"| AG
+  BUS <-->|"D0–D7；A0–A13<br/>nRD → OE#；nWR → WE#"| FLASH
+  AG -->|"ROM_A14–A22 / ROM_nCS"| FLASH
+  CAM -->|"图像地址 / 字节 / 写控制"| AG
+  AG <-->|"RAM_A0–A16 / RAM_DQ0–7<br/>RAM_nCS / RAM_nRD / RAM_nWE"| FRAM
+  classDef logic fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  classDef memory fill:#fff3d9,stroke:#977027,color:#513d14
+  class AG,CAM logic
+  class FLASH,FRAM memory

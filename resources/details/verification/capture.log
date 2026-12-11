@@ -1,0 +1,14 @@
+FRAM_EDGE t=2161985000 addr=00000 data=ff
+FRAM_EDGE t=2162195000 addr=00001 data=00
+FRAM_EDGE t=2162495000 addr=00002 data=ff
+FRAM_EDGE t=2162705000 addr=00003 data=00
+BLOCK_DURATION ns=65390
+CAM_STATE t=31460306000 state=00010000000 counter=16384 xy=0,0
+CAM_STATE t=31467936000 state=00100000000 counter=16384 xy=0,0
+CAPTURE nbit=0 samples=16385 blocks=16 packed_bytes=4096 writer_round=0 last_xy=0,0 counter=16384
+FRAM_EDGE t=33679005000 addr=00000 data=ff
+FRAM_EDGE t=33679215000 addr=00001 data=00
+FRAM_EDGE t=33679515000 addr=00002 data=ff
+FRAM_EDGE t=33679725000 addr=00003 data=00
+BLOCK_DURATION ns=65390
+CAPTURE nbit=1 samples=16129 blocks=15 packed_bytes=4032 writer_round=15 last_xy=0,126 counter=16128

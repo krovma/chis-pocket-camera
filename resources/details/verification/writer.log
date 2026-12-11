@@ -1,0 +1,13 @@
+WRITE_TRACE cycle=24 we=0 cs=0 addr=000 data=00
+WRITE_TRACE cycle=30 we=0 cs=0 addr=000 data=14
+WRITE_TRACE cycle=41 we=1 cs=0 addr=000 data=14
+WRITE_TRACE cycle=44 we=1 cs=0 addr=001 data=14
+WRITE_TRACE cycle=49 we=0 cs=0 addr=001 data=14
+WRITE_TRACE cycle=51 we=0 cs=0 addr=001 data=34
+WRITE_TRACE cycle=62 we=1 cs=0 addr=001 data=34
+WRITE_TRACE cycle=69 we=1 cs=0 addr=002 data=34
+WRITE_TRACE cycle=75 we=0 cs=0 addr=002 data=34
+WRITE_TRACE cycle=81 we=0 cs=0 addr=002 data=1c
+WRITE_TRACE cycle=92 we=1 cs=0 addr=002 data=1c
+LAST_EDGE old_addr=0ff new_addr=000 old_data=8d new_data=00 cs=1
+WRITER_CHECK bytes=256 errors=0

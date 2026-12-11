@@ -1,0 +1,198 @@
+{
+  "source": "PCB/ProDoc_XTALv3_2026-12-08.epro2",
+  "sha256": "2ea7f72f94e97a10b0188ec61a014e63c64b5a7f3a9f6ce8a4c7bf6dc17c3bee",
+  "method": "PCB PAD_NET + current COMPONENT/ATTR; schematic instance symbol overrides device defaults. Empty records excluded; orphan PAD_NET excluded. No geometric connectivity or ERC/DRC check.",
+  "document_types": {
+    "SCH": 1,
+    "SCH_PAGE": 1,
+    "DEVICE": 26,
+    "SYMBOL": 29,
+    "FOOTPRINT": 19,
+    "PCB": 1,
+    "BOARD": 1,
+    "BLOB": 1
+  },
+  "pcb_components": 43,
+  "exported_pad_net_records": 345,
+  "excluded_orphan_pad_net_records": 32,
+  "empty_pcb_records": 1412,
+  "top_port_checks": 75,
+  "top_port_matches": 75,
+  "mismatches": [],
+  "pcb_only_components": [
+    {
+      "designator": "R3.1",
+      "part": "",
+      "value": "",
+      "in_schematic": false,
+      "symbol_uuid": null
+    },
+    {
+      "designator": "R3.3",
+      "part": "",
+      "value": "",
+      "in_schematic": false,
+      "symbol_uuid": null
+    }
+  ],
+  "copper_layers": [
+    {
+      "layerId": 15,
+      "layerType": "SIGNAL",
+      "layerName": "GND"
+    },
+    {
+      "layerId": 16,
+      "layerType": "SIGNAL",
+      "layerName": "VCC"
+    },
+    {
+      "layerId": 1,
+      "layerType": "TOP",
+      "layerName": "Top Layer"
+    },
+    {
+      "layerId": 2,
+      "layerType": "BOTTOM",
+      "layerName": "Bottom Layer"
+    }
+  ],
+  "pours": [
+    {
+      "name": "POUR3",
+      "layerId": 15,
+      "netName": "GND"
+    },
+    {
+      "name": "POUR4",
+      "layerId": 1,
+      "netName": "5V0"
+    },
+    {
+      "name": "POUR1",
+      "layerId": 1,
+      "netName": "GND"
+    },
+    {
+      "name": "POUR2",
+      "layerId": 2,
+      "netName": "GND"
+    },
+    {
+      "name": "POUR5",
+      "layerId": 16,
+      "netName": "GND"
+    },
+    {
+      "name": "POUR6",
+      "layerId": 16,
+      "netName": "GND"
+    }
+  ],
+  "layer_physical_records": [
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1
+    },
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 2
+    },
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 3
+    },
+    {
+      "material": "外层铜厚1oz",
+      "thickness": 1.378,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1000
+    },
+    {
+      "material": "3313 RC57% 4.2mil",
+      "thickness": 3.913,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1001
+    },
+    {
+      "material": "内层铜厚",
+      "thickness": 0.598,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1002
+    },
+    {
+      "material": "1.3mm H/HOZ Copper",
+      "thickness": 49.803,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1003
+    },
+    {
+      "material": "3313 RC57% 4.2mil",
+      "thickness": 3.913,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1005
+    },
+    {
+      "material": "外层铜厚1oz",
+      "thickness": 1.378,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 9000
+    },
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 10000
+    },
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 10001
+    },
+    {
+      "material": "",
+      "thickness": 0,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 10002
+    },
+    {
+      "material": "内层铜厚",
+      "thickness": 0.598,
+      "permittivity": 0,
+      "lossTangent": 0,
+      "isKeepIsland": true,
+      "zIndex": 1004
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P............."
+    },
+    {
+      "name": "adc_eoc",
+      "wave": "10..........................",
+      "period": 0.5
+    },
+    {
+      "name": "AdcEocEdge[2:0]",
+      "wave": "2345..........",
+      "data": [
+        "111",
+        "110",
+        "100",
+        "000"
+      ]
+    },
+    {
+      "name": "sampler State",
+      "wave": "2.34..........",
+      "data": [
+        "WAIT",
+        "OUTPUT",
+        "IDLE"
+      ]
+    },
+    {
+      "name": "adc_en",
+      "wave": "1.0..........."
+    },
+    {
+      "name": "AdcOutput",
+      "wave": "2.3...........",
+      "data": [
+        "old",
+        "I = db[11:4]"
+      ]
+    },
+    {
+      "name": "SampledValue",
+      "wave": "2..3..........",
+      "data": [
+        "old",
+        "p = 2bpp"
+      ]
+    },
+    {
+      "name": "regSampleDone",
+      "wave": "0..10........."
+    },
+    {
+      "name": "SampleDone",
+      "wave": "0...1......0.."
+    },
+    {
+      "name": "SampleStart",
+      "wave": "1....0........"
+    },
+    {
+      "name": "ByteDataBuffer",
+      "wave": "2....3........",
+      "data": [
+        "old B",
+        "{B[5:0], p}"
+      ]
+    },
+    {
+      "name": "Done width",
+      "node": "....A......B.."
+    }
+  ],
+  "head": {
+    "text": "EOC completion, 2bpp output and cam acceptance",
+    "tick": -1
+  },
+  "config": {
+    "hscale": 2,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "System edge f_n; f0 first samples EOC=0; L/M/H are ready; Tsys = 10 ns"
+  },
+  "edge": [
+    "A<->B 7 Tsys = 70 ns"
+  ]
+}

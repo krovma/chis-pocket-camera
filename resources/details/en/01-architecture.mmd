@@ -1,0 +1,45 @@
+flowchart TB
+  GB["Game Boy cartridge interface<br/>A / D / nCS / nRD / nWR / PHI"]
+  subgraph IP["ag32gbd_ip · 100 MHz logic"]
+    W["Write-sampling pipeline<br/>Commit last low sample<br/>after nWR release"]
+    ROM["ag32gbd_rom<br/>6-bit ROM bank"]
+    RAM["ag32gbd_ram<br/>FRAM arbitration / tri-state data"]
+    REG["ag32gbd_reg<br/>A000–A005 / threshold writes"]
+    CAM["ag32gbd_cam<br/>Sensor control / pixel packing"]
+    SAMPLE["ag32gbd_sampler<br/>ADC / threshold quantization"]
+    BC["ag32gbd_bram_ctrl<br/>Port A arbitration / port B reads"]
+    BRAM[("block_ram · 1 KiB<br/>Buffers A / B: 256 B each<br/>Thresholds: 48 B")]
+    WR["ag32gbd_ram_write<br/>Row data → tile bitplanes"]
+  end
+  FLASH[("U4 · NOR Flash<br/>Shared cartridge data bus")]
+  FRAM[("U3 · FM28V100<br/>128 KiB")]
+  SENSOR["M64282FP<br/>Analog image sensor"]
+  GB --> W
+  W --> ROM
+  W --> RAM
+  W --> REG
+  RAM -.->|"Ram_Bank_Id"| REG
+  GB -.->|"PHI"| CAM
+  GB <-->|"Ordinary RAM access"| RAM
+  GB <-->|"Camera registers"| REG
+  ROM -->|"A22:14 / nCS"| FLASH
+  REG -->|"Parameters / Capture"| CAM
+  CAM -->|"CaptureFinish"| REG
+  CAM -->|"XCK / SIN / LOAD<br/>RESET / START / READ"| SENSOR
+  SENSOR -->|"VOUT → filter / clamp<br/>→ ADC_IN10"| SAMPLE
+  GB <-->|"D0–D7 / A0–A13<br/>nRD / nWR"| FLASH
+  CAM -->|"SampleStart / X / Y"| SAMPLE
+  SAMPLE -->|"2bpp / SampleDone"| CAM
+  REG -->|"Write thresholds"| BC
+  SAMPLE <-->|"Read L / M / H"| BC
+  CAM -->|"Packed bytes / FlipBuffer"| BC
+  BC <--> BRAM
+  CAM -->|"BlockDataReady / NewRunReset"| WR
+  BC -->|"Buffer bytes"| WR
+  WR -->|"Read request"| BC
+  WR -->|"Address / data / nWE<br/>RAM ownership"| RAM
+  RAM <--> FRAM
+  classDef logic fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  classDef storage fill:#fff3d9,stroke:#977027,color:#513d14
+  class W,ROM,RAM,REG,CAM,SAMPLE,BC,WR logic
+  class BRAM,FRAM,FLASH storage

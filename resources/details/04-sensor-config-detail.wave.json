@@ -1,0 +1,61 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P......"
+    },
+    {
+      "name": "Cart_CLK",
+      "wave": "01............",
+      "period": 0.5
+    },
+    {
+      "name": "Last_CLK_Reg",
+      "wave": "234....",
+      "data": [
+        "00",
+        "01",
+        "11"
+      ]
+    },
+    {
+      "name": "Sens_XCK",
+      "wave": "1.0...."
+    },
+    {
+      "name": "Last_XCK_Reg",
+      "wave": "2..34..",
+      "data": [
+        "11",
+        "10",
+        "00"
+      ]
+    },
+    {
+      "name": "Sens_SIN",
+      "wave": "2...3..",
+      "data": [
+        "当前位",
+        "下一位"
+      ]
+    },
+    {
+      "name": "XCK 下降 → SIN 更新",
+      "node": "..A.B.."
+    }
+  ],
+  "head": {
+    "text": "SIN 更新的系统时钟展开",
+    "tick": 0
+  },
+  "config": {
+    "hscale": 3,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "系统沿编号 e_n；e2 生成 XCK 下降沿；e4 识别并更新 SIN"
+  },
+  "edge": [
+    "A<->B 2 Tsys = 20 ns"
+  ]
+}

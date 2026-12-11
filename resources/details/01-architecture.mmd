@@ -1,0 +1,45 @@
+flowchart TB
+  GB["Game Boy 卡带接口<br/>A / D / nCS / nRD / nWR / PHI"]
+  subgraph IP["ag32gbd_ip · 100 MHz 逻辑"]
+    W["写事务采样流水线<br/>nWR 释放后提交最后低电平样本"]
+    ROM["ag32gbd_rom<br/>6 位 ROM bank"]
+    RAM["ag32gbd_ram<br/>FRAM 仲裁 / 数据三态"]
+    REG["ag32gbd_reg<br/>A000–A005 / 阈值写入"]
+    CAM["ag32gbd_cam<br/>传感器控制 / 像素打包"]
+    SAMPLE["ag32gbd_sampler<br/>ADC / 阈值量化"]
+    BC["ag32gbd_bram_ctrl<br/>端口 A 仲裁 / 端口 B 读"]
+    BRAM[("block_ram · 1 KiB<br/>缓冲 A / B 各 256 B + 阈值 48 B")]
+    WR["ag32gbd_ram_write<br/>行数据 → tile 位平面"]
+  end
+  FLASH[("U4 · NOR Flash<br/>共用卡带数据总线")]
+  FRAM[("U3 · FM28V100<br/>128 KiB")]
+  SENSOR["M64282FP<br/>模拟图像传感器"]
+  GB --> W
+  W --> ROM
+  W --> RAM
+  W --> REG
+  RAM -.->|"Ram_Bank_Id"| REG
+  GB -.->|"PHI"| CAM
+  GB <-->|"普通 RAM 访问"| RAM
+  GB <-->|"相机寄存器"| REG
+  ROM -->|"A22:14 / nCS"| FLASH
+  REG -->|"参数 / Capture"| CAM
+  CAM -->|"CaptureFinish"| REG
+  CAM -->|"XCK / SIN / LOAD / RESET / START / READ"| SENSOR
+  SENSOR -->|"VOUT → 滤波 / 钳位 → ADC_IN10"| SAMPLE
+  GB <-->|"D0–D7 / A0–A13 / nRD / nWR"| FLASH
+  CAM -->|"SampleStart / X / Y"| SAMPLE
+  SAMPLE -->|"2bpp / SampleDone"| CAM
+  REG -->|"写阈值"| BC
+  SAMPLE <-->|"读 L / M / H"| BC
+  CAM -->|"打包字节 / FlipBuffer"| BC
+  BC <--> BRAM
+  CAM -->|"BlockDataReady / NewRunReset"| WR
+  BC -->|"缓冲字节"| WR
+  WR -->|"读请求"| BC
+  WR -->|"地址 / 数据 / nWE / 占用"| RAM
+  RAM <--> FRAM
+  classDef logic fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  classDef storage fill:#fff3d9,stroke:#977027,color:#513d14
+  class W,ROM,RAM,REG,CAM,SAMPLE,BC,WR logic
+  class BRAM,FRAM,FLASH storage

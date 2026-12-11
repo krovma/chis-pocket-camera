@@ -1,0 +1,15 @@
+flowchart TB
+  subgraph INPUT["BRAM：一行连续 8 像素，像素值为 hi:lo"]
+    B0["字节 0：p0hi p0lo p1hi p1lo p2hi p2lo p3hi p3lo"]
+    B1["字节 1：p4hi p4lo p5hi p5lo p6hi p6lo p7hi p7lo"]
+  end
+  L["偶地址：低位平面<br/>p0lo p1lo p2lo p3lo p4lo p5lo p6lo p7lo"]
+  H["奇地址：高位平面<br/>p0hi p1hi p2hi p3hi p4hi p5hi p6hi p7hi"]
+  B0 -->|"bit 6,4,2,0"| L
+  B1 -->|"bit 6,4,2,0"| L
+  B0 -->|"bit 7,5,3,1"| H
+  B1 -->|"bit 7,5,3,1"| H
+  L --> TILE["一个 8×8 tile = 8 行 × 2 字节 = 16 字节"]
+  H --> TILE
+  TILE --> ORDER["iy=0…7 先递增；然后 ix+=2<br/>16 个横向 tile = 一块 256 字节"]
+  ORDER --> ADDR["FRAM 地址 = 256×块号 + 16×tile_x + 2×tile_y + plane<br/>像素左端对应输出 bit7"]

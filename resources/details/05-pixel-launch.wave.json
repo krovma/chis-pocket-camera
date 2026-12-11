@@ -1,0 +1,97 @@
+{
+  "signal": [
+    {
+      "name": "系统沿",
+      "wave": "234567x234567",
+      "data": [
+        "e−1",
+        "e0",
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "e41",
+        "e42",
+        "e43",
+        "e44",
+        "e45",
+        "e46"
+      ]
+    },
+    {
+      "name": "sys_clock",
+      "wave": "P.....|......"
+    },
+    {
+      "name": "Sens_XCK",
+      "wave": "01....|......"
+    },
+    {
+      "name": "PixelX / PixelY",
+      "wave": "2..3..|......",
+      "data": [
+        "旧坐标",
+        "当前像素"
+      ]
+    },
+    {
+      "name": "RequestSampleStart",
+      "wave": "0..1..|..0..."
+    },
+    {
+      "name": "SampleWaitCnt",
+      "wave": "2...34|567...",
+      "data": [
+        "0",
+        "1",
+        "2",
+        "39",
+        "40",
+        "0"
+      ]
+    },
+    {
+      "name": "SampleStart",
+      "wave": "0.....|..1..."
+    },
+    {
+      "name": "Last_SampledStart",
+      "wave": "2.....|...34.",
+      "data": [
+        "00",
+        "01",
+        "11"
+      ]
+    },
+    {
+      "name": "adc_en",
+      "wave": "0.....|....1."
+    },
+    {
+      "name": "RequestReadReg",
+      "wave": "0.....|....1."
+    },
+    {
+      "name": "等待计数段",
+      "node": "...A.....B..."
+    },
+    {
+      "name": "XCK → ADC 使能",
+      "node": ".C.........D."
+    }
+  ],
+  "head": {
+    "text": "READ 稳态像素：XCK 到 ADC 启动"
+  },
+  "config": {
+    "hscale": 2,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "断口省略 e5…e40；Tsys = 10 ns；e45 同时发起 L 阈值读取"
+  },
+  "edge": [
+    "A<->B 41 Tsys = 410 ns",
+    "C<->D 45 Tsys = 450 ns"
+  ]
+}

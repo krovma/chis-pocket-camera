@@ -1,0 +1,54 @@
+---
+config:
+  layout: elk
+  state:
+    wrappingWidth: 300
+    nodeSpacing: 40
+    rankSpacing: 40
+---
+stateDiagram-v2
+  direction TB
+
+  state "S_IDLE" as IDLE
+  state "S_RESET0" as RESET0
+  state "S_CONFIG" as CONFIG
+  state "S_WAIT0" as WAIT0
+  state "S_START" as START
+  state "S_EXPOSURE" as EXPOSURE
+  state "S_WAIT1" as WAIT1
+  state "S_READ" as READ
+  state "S_WAIT2" as WAIT2
+  state "S_RESET1" as RESET1
+  state "S_FINISH" as FINISH
+
+  RESET0 : RamNewRun=1，FlipBuffer=0
+  CONFIG : R1 → R2 → … → R7 → R0，每组 11 bit
+  READ : ADC 采样 → 2bpp → 每 4 像素打包写 BRAM
+  READ : 每 8 行翻转缓冲，通知 writer
+
+  [*] --> IDLE : sys_resetn=0
+  IDLE --> RESET0 : XCK↑ / Cam_Capture_Finish=0
+  RESET0 --> RESET0 : XCK↓ [pulse=0] / RESET=0，pulse=1
+  RESET0 --> CONFIG : XCK↓ [pulse=1] / RESET=1
+  CONFIG --> CONFIG : [最后一次 LOAD 未结束] / 串行移位与 LOAD
+  CONFIG --> WAIT0 : PHI↓ [LOAD=1 且 R0.D0] / LOAD=0
+  WAIT0 --> START : XCK↑ / c=0，START=0
+  START --> START : PHI↑ [START=0] / START=1
+  START --> EXPOSURE : PHI↑ [START=1] / START=0，c=1
+  EXPOSURE --> EXPOSURE : XCK↑ [c≠8E] / c++
+  EXPOSURE --> WAIT1 : XCK↑ [c=8E] / s=0
+  WAIT1 --> WAIT1 : XCK↑ [s<2] / s++；s=1 时 READ=1、排队首像素
+  WAIT1 --> READ : XCK↑ [s=2] / write_offset_cnt=0
+  READ --> READ : XCK↑ [r≠R] / r++、推进坐标、排队下一像素
+  READ --> WAIT2 : XCK↑ [r=R] / READ=0，s=0
+  WAIT2 --> WAIT2 : XCK↑ [s<3] / s++
+  WAIT2 --> RESET1 : XCK↑ [s=3] / pulse=0
+  RESET1 --> RESET1 : XCK↓ [pulse=0] / RESET=0，pulse=1
+  RESET1 --> FINISH : XCK↓ [pulse=1] / RESET=1
+  FINISH --> FINISH : [isGbdWritingRam=1] / 等待 writer
+  FINISH --> IDLE : [isGbdWritingRam=0] / Cam_Capture_Finish=1
+
+  classDef capture fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  classDef working fill:#fff3d9,stroke:#9b7a3c,color:#513d14
+  class IDLE,RESET0,CONFIG,WAIT0,START,WAIT1,WAIT2,RESET1,FINISH capture
+  class EXPOSURE,READ working

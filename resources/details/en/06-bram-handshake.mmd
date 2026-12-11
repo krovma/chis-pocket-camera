@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant U as Requester
+  participant F as bram_ctrl FSM
+  participant M as block_ram
+  U->>F: Before e0: RequestRead=1, address stable
+  Note over F: e0: accept in Idle<br/>Latch address<br/>rden=1
+  F->>M: e1: synchronous memory read
+  Note over F: e2: rden=0<br/>Wait for read data
+  M-->>F: Data output stable
+  F->>U: e3: latch output, DataReady=1
+  U->>F: e4: observe Ready, withdraw Request
+  Note over F: e4: Ready=0, FSM returns to Idle
+  Note over U,F: e5: next request can be accepted
+  Note over U,F: A/B reads: e0→e3, buffer write: e0→e2, threshold write: e0→e3

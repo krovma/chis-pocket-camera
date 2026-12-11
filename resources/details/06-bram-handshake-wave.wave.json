@@ -1,0 +1,105 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P......."
+    },
+    {
+      "name": "RequestRead（A/B）",
+      "wave": "1....0.."
+    },
+    {
+      "name": "请求地址 / offset",
+      "wave": "2.......",
+      "data": [
+        "A / offset"
+      ]
+    },
+    {
+      "name": "rden_a / rden_b",
+      "wave": "01.0...."
+    },
+    [
+      "端口 A：阈值读",
+      {
+        "name": "StateA",
+        "wave": "234567..",
+        "data": [
+          "Idle",
+          "RegRead",
+          "RegOutput",
+          "Wait2",
+          "Wait",
+          "Idle"
+        ]
+      },
+      {
+        "name": "bram_addr_a",
+        "wave": "23......",
+        "data": [
+          "旧地址",
+          "A"
+        ]
+      },
+      {
+        "name": "RegReadOutput",
+        "wave": "2...3...",
+        "data": [
+          "旧值",
+          "D_A"
+        ]
+      },
+      {
+        "name": "RegReadDataReady",
+        "wave": "0...10.."
+      }
+    ],
+    [
+      "端口 B：缓冲读",
+      {
+        "name": "StateB",
+        "wave": "234567..",
+        "data": [
+          "Idle",
+          "Reading",
+          "Output",
+          "Wait1",
+          "Wait2",
+          "Idle"
+        ]
+      },
+      {
+        "name": "bram_addr_b",
+        "wave": "23....4.",
+        "data": [
+          "3FF",
+          "base + offset",
+          "3FF"
+        ]
+      },
+      {
+        "name": "BufferReadOutput",
+        "wave": "2...3...",
+        "data": [
+          "旧值",
+          "D_B"
+        ]
+      },
+      {
+        "name": "BufferReadDataReady",
+        "wave": "0...10.."
+      }
+    ]
+  ],
+  "head": {
+    "text": "BRAM 读握手：电平请求、锁存数据和完成脉冲",
+    "tick": -1
+  },
+  "config": {
+    "hscale": 3,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "系统沿编号 e_n；e0 接受请求；e3 数据/Ready 有效；e4 接收；e5 可再次接受；Tsys = 10 ns"
+  }
+}

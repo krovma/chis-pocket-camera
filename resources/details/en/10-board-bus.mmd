@@ -1,0 +1,19 @@
+flowchart TB
+  GB["CONN2 · Game Boy edge connector<br/>A0–A15 / D0–D7 / CLK / nWR / nRD / nCS"]
+  RN["RN1–RN7 · 100 Ω series resistance per signal<br/>EXT_* nets → internal nets"]
+  BUS["Internal cartridge bus<br/>Address / data / read-write controls"]
+  AG["U2 · AG32VF303VCT6<br/>ROM banking / RAM arbitration<br/>Register reads and writes"]
+  FLASH[("U4 · MX29GL640ETTI-70G<br/>BYTE# grounded, x8 organization")]
+  FRAM[("U3 · FM28V100-TGTR<br/>128K × 8 bits")]
+  CAM["cam → sampler → BRAM → writer<br/>Image data generation"]
+  GB <--> RN
+  RN <--> BUS
+  BUS <-->|"Full address / D / controls"| AG
+  BUS <-->|"D0–D7; A0–A13<br/>nRD → OE#; nWR → WE#"| FLASH
+  AG -->|"ROM_A14–A22 / ROM_nCS"| FLASH
+  CAM -->|"Image address / bytes<br/>Write controls"| AG
+  AG <-->|"RAM_A0–A16 / RAM_DQ0–7<br/>RAM_nCS / RAM_nRD / RAM_nWE"| FRAM
+  classDef logic fill:#eaf2ff,stroke:#345c93,color:#152c4b
+  classDef memory fill:#fff3d9,stroke:#977027,color:#513d14
+  class AG,CAM logic
+  class FLASH,FRAM memory

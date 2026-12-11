@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant C as cam
+  participant S as sampler
+  participant B as BRAM 端口 A
+  participant A as ADC（12.5 MHz）
+  Note over C,A: 像素节拍 TXCK ≈ 1.907 μs
+  C->>C: 检测 XCK 上升沿：推进 X/Y，排队采样
+  C->>C: 等待计数旧值 0…40，共 41 个 Tsys
+  C->>S: SampleStart=1
+  S->>A: 检测 Start 上升沿：adc_en=1
+  S->>B: 请求 L = 0x200+3×(4y+x)
+  B-->>S: RegReadDone / L
+  S->>B: 请求 M（下一地址）
+  B-->>S: RegReadDone / M
+  S->>B: 请求 H（再下一地址）
+  B-->>S: RegReadDone / H
+  S->>S: 进入 WAIT
+  A-->>S: eoc 下降沿 → 锁存 db[11:4]
+  S->>S: 比较 L/M/H → 11 / 10 / 01 / 00
+  S-->>C: SampleDone（展宽 7 个 Tsys）+ 2bpp
+  C->>C: 每 4 像素左移打包成 1 字节
+  C->>B: PixelX mod 4=3：写当前缓冲
+  B-->>C: BufferWriteDataDone

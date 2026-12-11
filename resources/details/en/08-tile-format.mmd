@@ -1,0 +1,15 @@
+flowchart TB
+  subgraph INPUT["BRAM: 8 consecutive pixels in a row, each pixel = hi:lo"]
+    B0["Byte 0: p0hi p0lo p1hi p1lo p2hi p2lo p3hi p3lo"]
+    B1["Byte 1: p4hi p4lo p5hi p5lo p6hi p6lo p7hi p7lo"]
+  end
+  L["Even address: low bitplane<br/>p0lo p1lo p2lo p3lo p4lo p5lo p6lo p7lo"]
+  H["Odd address: high bitplane<br/>p0hi p1hi p2hi p3hi p4hi p5hi p6hi p7hi"]
+  B0 -->|"bits 6,4,2,0"| L
+  B1 -->|"bits 6,4,2,0"| L
+  B0 -->|"bits 7,5,3,1"| H
+  B1 -->|"bits 7,5,3,1"| H
+  L --> TILE["One 8×8 tile = 8 rows × 2 bytes = 16 bytes"]
+  H --> TILE
+  TILE --> ORDER["Increment iy=0…7 first; then ix+=2<br/>16 horizontal tiles = one 256-byte block"]
+  ORDER --> ADDR["FRAM address = 256×block + 16×tile_x + 2×tile_y + plane<br/>Leftmost pixel maps to output bit7"]

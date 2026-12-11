@@ -1,0 +1,105 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P......."
+    },
+    {
+      "name": "RequestRead (A/B)",
+      "wave": "1....0.."
+    },
+    {
+      "name": "request address / offset",
+      "wave": "2.......",
+      "data": [
+        "A / offset"
+      ]
+    },
+    {
+      "name": "rden_a / rden_b",
+      "wave": "01.0...."
+    },
+    [
+      "Port A: threshold read",
+      {
+        "name": "StateA",
+        "wave": "234567..",
+        "data": [
+          "Idle",
+          "RegRead",
+          "RegOutput",
+          "Wait2",
+          "Wait",
+          "Idle"
+        ]
+      },
+      {
+        "name": "bram_addr_a",
+        "wave": "23......",
+        "data": [
+          "old addr",
+          "A"
+        ]
+      },
+      {
+        "name": "RegReadOutput",
+        "wave": "2...3...",
+        "data": [
+          "old",
+          "D_A"
+        ]
+      },
+      {
+        "name": "RegReadDataReady",
+        "wave": "0...10.."
+      }
+    ],
+    [
+      "Port B: buffer read",
+      {
+        "name": "StateB",
+        "wave": "234567..",
+        "data": [
+          "Idle",
+          "Reading",
+          "Output",
+          "Wait1",
+          "Wait2",
+          "Idle"
+        ]
+      },
+      {
+        "name": "bram_addr_b",
+        "wave": "23....4.",
+        "data": [
+          "3FF",
+          "base + offset",
+          "3FF"
+        ]
+      },
+      {
+        "name": "BufferReadOutput",
+        "wave": "2...3...",
+        "data": [
+          "old",
+          "D_B"
+        ]
+      },
+      {
+        "name": "BufferReadDataReady",
+        "wave": "0...10.."
+      }
+    ]
+  ],
+  "head": {
+    "text": "BRAM reads: level requests, latched data and ready pulses",
+    "tick": -1
+  },
+  "config": {
+    "hscale": 3,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "System edge e_n; e0 accepts; e3 data/Ready valid; e4 receives; e5 can accept again; Tsys = 10 ns"
+  }
+}

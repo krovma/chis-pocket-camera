@@ -1,0 +1,23 @@
+sequenceDiagram
+  participant C as cam
+  participant S as sampler
+  participant B as BRAM port A
+  participant A as ADC (12.5 MHz)
+  Note over C,A: Pixel period TXCK ≈ 1.907 μs
+  C->>C: Detect XCK rising edge: advance X/Y, queue sample
+  C->>C: Wait for old counter values 0…40: 41 Tsys
+  C->>S: SampleStart=1
+  S->>A: Detect Start rising edge: adc_en=1
+  S->>B: Request L = 0x200+3×(4y+x)
+  B-->>S: RegReadDone / L
+  S->>B: Request M (next address)
+  B-->>S: RegReadDone / M
+  S->>B: Request H (following address)
+  B-->>S: RegReadDone / H
+  S->>S: Enter WAIT
+  A-->>S: eoc falling edge → latch db[11:4]
+  S->>S: Compare L/M/H → 11 / 10 / 01 / 00
+  S-->>C: SampleDone (stretched to 7 Tsys) + 2bpp
+  C->>C: Shift and pack each 4 pixels into 1 byte
+  C->>B: PixelX mod 4=3: write current buffer
+  B-->>C: BufferWriteDataDone

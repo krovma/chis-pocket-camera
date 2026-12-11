@@ -1,0 +1,61 @@
+{
+  "signal": [
+    {
+      "name": "sys_clock",
+      "wave": "P......"
+    },
+    {
+      "name": "Cart_CLK",
+      "wave": "01............",
+      "period": 0.5
+    },
+    {
+      "name": "Last_CLK_Reg",
+      "wave": "234....",
+      "data": [
+        "00",
+        "01",
+        "11"
+      ]
+    },
+    {
+      "name": "Sens_XCK",
+      "wave": "1.0...."
+    },
+    {
+      "name": "Last_XCK_Reg",
+      "wave": "2..34..",
+      "data": [
+        "11",
+        "10",
+        "00"
+      ]
+    },
+    {
+      "name": "Sens_SIN",
+      "wave": "2...3..",
+      "data": [
+        "current bit",
+        "next bit"
+      ]
+    },
+    {
+      "name": "XCK fall → SIN update",
+      "node": "..A.B.."
+    }
+  ],
+  "head": {
+    "text": "System-clock detail of SIN update",
+    "tick": 0
+  },
+  "config": {
+    "hscale": 3,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "System edge e_n; XCK falls at e2; cam detects it and updates SIN at e4"
+  },
+  "edge": [
+    "A<->B 2 Tsys = 20 ns"
+  ]
+}

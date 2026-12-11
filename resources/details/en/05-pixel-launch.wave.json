@@ -1,0 +1,97 @@
+{
+  "signal": [
+    {
+      "name": "system edge",
+      "wave": "234567x234567",
+      "data": [
+        "e−1",
+        "e0",
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "e41",
+        "e42",
+        "e43",
+        "e44",
+        "e45",
+        "e46"
+      ]
+    },
+    {
+      "name": "sys_clock",
+      "wave": "P.....|......"
+    },
+    {
+      "name": "Sens_XCK",
+      "wave": "01....|......"
+    },
+    {
+      "name": "PixelX / PixelY",
+      "wave": "2..3..|......",
+      "data": [
+        "old X/Y",
+        "current pixel"
+      ]
+    },
+    {
+      "name": "RequestSampleStart",
+      "wave": "0..1..|..0..."
+    },
+    {
+      "name": "SampleWaitCnt",
+      "wave": "2...34|567...",
+      "data": [
+        "0",
+        "1",
+        "2",
+        "39",
+        "40",
+        "0"
+      ]
+    },
+    {
+      "name": "SampleStart",
+      "wave": "0.....|..1..."
+    },
+    {
+      "name": "Last_SampledStart",
+      "wave": "2.....|...34.",
+      "data": [
+        "00",
+        "01",
+        "11"
+      ]
+    },
+    {
+      "name": "adc_en",
+      "wave": "0.....|....1."
+    },
+    {
+      "name": "RequestReadReg",
+      "wave": "0.....|....1."
+    },
+    {
+      "name": "cam wait",
+      "node": "...A.....B..."
+    },
+    {
+      "name": "XCK → ADC enable",
+      "node": ".C.........D."
+    }
+  ],
+  "head": {
+    "text": "Steady-state READ pixel: XCK to ADC start"
+  },
+  "config": {
+    "hscale": 2,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "Break omits e5…e40; Tsys = 10 ns; e45 also starts the L-threshold read"
+  },
+  "edge": [
+    "A<->B 41 Tsys = 410 ns",
+    "C<->D 45 Tsys = 450 ns"
+  ]
+}

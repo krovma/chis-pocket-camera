@@ -1,0 +1,56 @@
+{
+  "signal": [
+    {
+      "name": "PHI / Cart_CLK",
+      "wave": "101010101010101010101010101010101010101010101010",
+      "period": 0.5
+    },
+    {
+      "name": "Sens_XCK",
+      "wave": "0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.0.1.",
+      "period": 0.5
+    },
+    {
+      "name": "SIN bit order",
+      "wave": "2...3...4...5...6...7...2...3...4...5...6...7...",
+      "data": [
+        "A2",
+        "A1",
+        "A0",
+        "D7",
+        "D6",
+        "D5",
+        "D4",
+        "D3",
+        "D2",
+        "D1",
+        "D0",
+        "next A2"
+      ],
+      "period": 0.5
+    },
+    {
+      "name": "Sens_LOAD",
+      "wave": "0..........................................1.0..",
+      "period": 0.5
+    },
+    {
+      "name": "LOAD width",
+      "node": "...........................................A.B..",
+      "period": 0.5
+    }
+  ],
+  "head": {
+    "text": "Sensor word: A2 → A1 → A0 → D7 … D0"
+  },
+  "config": {
+    "hscale": 1,
+    "arcFontSize": 12
+  },
+  "foot": {
+    "text": "PHI-scale view; LOAD = Tphi ≈ 0.954 µs; XCK edge detection is expanded below"
+  },
+  "edge": [
+    "A<->B"
+  ]
+}
