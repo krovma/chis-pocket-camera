@@ -39,21 +39,12 @@ wire is_reg_bank = (Ram_bank_id == 5'h10);
 wire is_accessing_reg = is_reg_bank && is_accessing_ram_addr;
 wire [6:0] reg_addr = Cart_a[6:0]; // only low 7-bit address is valid for reg, reg loops per 80h
 
-reg [1:0] last_nCS = 2'b11;
 reg [1:0] last_CamCaptureFinish = 2'b00;
 
 function [9:0] RegAddrToBramAddr;
     input [6:0] RegAddr;
     RegAddrToBramAddr = (RegAddr - 7'd6) | 10'h200;
 endfunction
-
-always @(negedge sys_resetn or posedge sys_clock) begin
-    if (!sys_resetn) begin
-        last_nCS <= 2'b11;
-    end else begin 
-        last_nCS[1:0] <= {last_nCS[0], Cart_nCS};
-    end
-end
 
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
@@ -104,30 +95,12 @@ always @(negedge sys_resetn or posedge sys_clock) begin
     end
 end //always
 
-always @(negedge sys_resetn or posedge sys_clock) begin
-    if (!sys_resetn) begin
-        Reg_OutputValid <= 1'b0;
-        Reg_OutputData <= 8'b0;
-    end else begin
-        if (!Cart_nRD) begin
-            if (last_nCS[1] && !last_nCS[0]) begin // negedge of nCS
-                    if (is_accessing_reg) begin
-                        if (reg_addr == 7'h00) begin
-                            Reg_OutputValid <= 1'b1;
-                            Reg_OutputData[7:0] <= Reg_A000[7:0];
-                        end else begin
-                            Reg_OutputValid <= 1'b1;
-                            Reg_OutputData[7:0] <= 8'b0;
-                        end
-                    end
-            end else if (!last_nCS[1] && last_nCS[0]) begin // posedge of nCS
-                if (Reg_OutputValid) begin
-                    Reg_OutputValid <= 1'b0;
-                    Reg_OutputData[7:0] <= 8'b0;
-                end
-            end
-        end // read
-    end
+// Readers can assert /CS before /RD or release /RD before /CS.
+// Follow the selected read window so either release removes the data-bus
+// drive immediately, before the host starts its next write or bank switch.
+always @(*) begin
+    Reg_OutputValid = is_accessing_reg && !Cart_nRD;
+    Reg_OutputData = (reg_addr == 7'h00) ? Reg_A000 : 8'b0;
 end
 
 assign Cam_Capture = Reg_A000[0];
