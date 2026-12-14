@@ -50,8 +50,8 @@ reg [7:0] offset_cnt;
 // Writing pattern:
 // x from 00 to 1E in step of 2
 // y from 0 to E in step of 2
-    // read: iajbkcld = buffer[y<<5 + x]
-    // read: menfogph = buffer[y<<5 + x + 1]
+    // read: iajbkcld = buffer[(y<<5) + x]
+    // read: menfogph = buffer[(y<<5) + x + 1]
     // 
     // write to SRAM [Round_Cnt,offset_cnt] = abcdefgh
     // write to SRAM [Round_Cnt,offset_cnt+1] = ijklmnop
@@ -117,7 +117,7 @@ always @(negedge nAnyReset or posedge sys_clock) begin
                     offset_cnt <= 8'b0;
                     ix <= 5'b0;
                     iy <= 3'b0;
-                    Ram_Writing_nCS <= 1'b0; // ~CE to LOW, CE2 is pulled up externally
+                    Ram_Writing_nCS <= 1'b0; // ~CE to LOW, CE2 is tied high
                     Ram_Writing_Addr_Low <= 12'b0;
                     Ram_Writing_Data <= 8'b0;
                     Ram_Writing_nWE <= 1'b1;
@@ -154,7 +154,7 @@ always @(negedge nAnyReset or posedge sys_clock) begin
                     ReadyToTransit2 <= 0;
                     State <= S_WORK_READ_1;
                 end
-            end // 1 tick 
+            end // 2 ticks
 
             S_WORK_READ_1: begin
                 if (BufferDataReady && !ReadyToTransit) begin
@@ -197,7 +197,7 @@ always @(negedge nAnyReset or posedge sys_clock) begin
             S_WORK_WRITE_0: begin
             // now we have both cache, write to RAM
                 if (bWaitTDS != 4'd5) begin
-                    bWaitTDS <= bWaitTDS + 4'd1;  // wait for tDS
+                    bWaitTDS <= bWaitTDS + 4'd1;  // keep nWE low before presenting data
                 end else begin
                     Ram_Writing_Data[7:0] <= { 
                         Cache_iajbkcld [6], //a
