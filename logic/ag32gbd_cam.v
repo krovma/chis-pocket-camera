@@ -321,9 +321,10 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                 Sens_START <= 0;
             end
         end
-        // set start at posedge of Cart_CLK, reset and advance at next posedge
+        // Set and clear START on consecutive XCK falling edges so the sensor
+        // sees it high with setup and hold time around one XCK rising edge.
         S_START: begin
-            if (!Last_CLK_Reg[1] && Last_CLK_Reg[0]) begin
+            if (Last_XCK_Reg[1] && !Last_XCK_Reg[0]) begin
                 if (!Sens_START) begin
                     Sens_START <= 1'b1;
                     exposure_counter <= 0;
@@ -407,7 +408,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
 
             // normal clock domain
             if (!SampleStart && RequestSampleStart) begin
-                if (SampleWaitCnt > 7'd39) begin
+                if (SampleWaitCnt > 7'd59) begin // wait 7'd59=650ns for VOUT to stablize, other options are 7'd54 for 600ns 7'd64 for 700ns (maybe dangerously slow)
                     SampleStart <= 1'b1;
                     RequestSampleStart <= 0;
                     SampleWaitCnt <= 0;
