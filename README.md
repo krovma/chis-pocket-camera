@@ -4,7 +4,7 @@
 
 **注意，本项目仍然需要一个来自原版卡带的M64282FP摄像头模组才能工作，只是免去了拆焊主控的麻烦，以及完全用在产芯片制作，避免了一些其他可烧录相机项目中可能用到停产芯片的问题。**
 
-~~PCB定版后会在立创开源广场发布，预览图如下。~~
+
 > [!NOTE]
 > lceda项目文件和Gerber已上传至[PCB目录](https://github.com/krovma/chis-pocket-camera/tree/master/PCB)
 
@@ -39,6 +39,15 @@ This project is based on AntonioND's marvelous reverse job [gbcam-rev-engineer](
 [linscon](https://oshwhub.com/linscon/works) helped fixing gliches in pictures.
 
 # Progress
+
+各机型启动已正常。
+
+Photo!和FlashGBX的自动曝光在光照不足的情况下容易收敛到严重欠曝的参数，而同样场景使用原版GB Camera的ROM却能正常曝光（正常指肉眼看起来正常）。可能是ADC特性与原版MAC-GBD不一致，继续迭代。
+
+Booting for all types of console is now functioning correctly.
+
+In low-light conditions, the AE algorithms of Photo! and FlashGBX tend to converge on settings that result in severe underexposure. In contrast, the original GB Camera ROM produces proper (by eyeballing) exposure under the same conditions. This is likely due to discrepancies between the current ADC characteristics and those of the original MAC-GBD hardware; keep iterating.
+
 ------Update------
 
 目前有一个新问题，GB和GBP无法启动这张卡带，也许是固件原因，也许是PCB设计原因，待查。
