@@ -99,29 +99,17 @@ assign slave_ahb_hready  = 1'b1;
 //     end
 // endfunction
 
-// reg regRST;
-// reg rstDone;
-// reg [16:0] reset_counter;
- assign top_nRST = 1'bz;//regRST;
-// always @(negedge resetn or posedge bus_clock) begin
-//     if (!resetn) begin
-//         regRST <= 1'bz;
-//         reset_counter <= 0;
-//         rstDone <= 0;
-//     end else begin
-//         if (!rstDone) begin
-//             if (reset_counter < 17'h1F000) begin
-//                 regRST <= 1'b0;
-//                 reset_counter <= reset_counter + 17'd1;
-//             end else begin
-//                 regRST <= 1'bz;
-//                 rstDone <= 1'b1;
-//             end
-//         end else begin
-//             regRST <= 1'bz;
-//         end
-//     end
-// end
+wire reset_request;
+wire cart_resetn;
+wire cart_ncs = top_nCS || !cart_resetn;
+
+ag32gbd_reset gbdreset(
+    .sys_clock(sys_clock),
+    .sys_resetn(resetn),
+    .Reset_Request(reset_request),
+    .cart_resetn(cart_resetn),
+    .Cart_nRST(top_nRST)
+);
 
 wire [22:14] output_rom_a;
 wire output_rom_nCS;
@@ -130,37 +118,47 @@ wire output_rom_nCS;
 // of /WR, using the last low sample so a change at the pins cannot retarget
 // the write. Only retain the address bits used by the register decoders.
 reg [2:0] cart_nwr_samples = 3'b111;
-reg [18:0] cart_write_sample, cart_write_sync, cart_write_previous;
-always @(negedge resetn or posedge sys_clock) begin
-    if (!resetn) begin
+// The boot command needs A12:A7 all zero. Keep this bit aligned with
+// the last low /WR sample without widening the camera register address.
+reg [19:0] cart_write_sample, cart_write_sync, cart_write_previous;
+always @(negedge cart_resetn or posedge sys_clock) begin
+    if (!cart_resetn) begin
         cart_nwr_samples <= 3'b111;
-        cart_write_sample <= 19'b0;
-        cart_write_sync <= 19'b0;
-        cart_write_previous <= 19'b0;
+        cart_write_sample <= 20'b0;
+        cart_write_sync <= 20'b0;
+        cart_write_previous <= 20'b0;
     end else begin
         cart_nwr_samples <= {cart_nwr_samples[1:0], top_nWR};
-        cart_write_sample <= {top_nCS, top_A[15:13], top_A[6:0], top_D};
+        cart_write_sample <= {top_A[12:7] == 6'b0, top_nCS, top_A[15:13], top_A[6:0], top_D};
         cart_write_sync <= cart_write_sample;
         cart_write_previous <= cart_write_sync;
     end
 end
 
 wire cart_write_end = !cart_nwr_samples[2] && cart_nwr_samples[1];
+wire cart_write_page_zero;
 wire cart_write_ncs;
 wire [2:0] cart_write_region;
 wire [6:0] cart_write_addr;
 wire [7:0] cart_write_data;
-assign {cart_write_ncs, cart_write_region, cart_write_addr, cart_write_data} = cart_write_previous;
+assign {cart_write_page_zero, cart_write_ncs, cart_write_region,
+        cart_write_addr, cart_write_data} = cart_write_previous;
+wire cart_write_ram = cart_write_end && !cart_write_ncs && cart_write_region == 3'b101;
 
 ag32gbd_rom gbdrom(
     .Cart_a(top_A),
     .Cart_Write(cart_write_end),
     .Cart_WriteRegion(cart_write_region),
-    .Cart_WriteData(cart_write_data[5:0]),
+    .Cart_WriteRam(cart_write_ram),
+    .Cart_WritePageZero(cart_write_page_zero),
+    .Cart_WriteAddr(cart_write_addr),
+    .Cart_WriteData(cart_write_data),
 
     .sys_resetn(resetn),
+    .cart_resetn(cart_resetn),
     .sys_clock(sys_clock),
 
+    .Reset_Request(reset_request),
     .Rom_a(output_rom_a),
     .Rom_nCS(output_rom_nCS)
 );
@@ -184,12 +182,12 @@ ag32gbd_ram gbdram(
     .Cart_d(top_D),
     .Cart_nWR(top_nWR),
     .Cart_nRD(top_nRD),
-    .Cart_nCS(top_nCS),
+    .Cart_nCS(cart_ncs),
     .Cart_Write(cart_write_end),
     .Cart_WriteRegion(cart_write_region),
     .Cart_WriteData(cart_write_data[4:0]),
 
-    .sys_resetn(resetn),
+    .sys_resetn(cart_resetn),
     .sys_clock(sys_clock),
 
     .is_gbd_writing_ram(top_isGbdWritingRam),
@@ -210,7 +208,7 @@ ag32gbd_ram gbdram(
     .is_accessing_ram(isAccessingRam)
 );
 
-assign isReadingRAM = isAccessingRam && !top_nRD && !top_nCS;
+assign isReadingRAM = isAccessingRam && !top_nRD && !cart_ncs;
 
 // modules using bram
 
@@ -234,7 +232,7 @@ wire            BufferReadDataReady;
 
 ag32gbd_bram_ctrl gbdbram_ctrl(
     .sys_clock(sys_clock),
-    .resetn(resetn),
+    .resetn(cart_resetn),
 
     .FlipBuffer(FlipBuffer),
 
@@ -264,7 +262,7 @@ wire topBlockDataReady;
 wire top_ramNewRunReset;
 
 ag32gbd_ram_write gbdram_write(
-    .sys_resetn(resetn),
+    .sys_resetn(cart_resetn),
     .sys_clock(sys_clock),
     .cart_CLK(top_CLK),
 
@@ -299,12 +297,12 @@ wire                 Flag_CamCaptureFinish;
 ag32gbd_reg gbdreg(
     .Cart_a(top_A),
     .Cart_nRD(top_nRD),
-    .Cart_nCS(top_nCS),
-    .Cart_Write(cart_write_end && !cart_write_ncs && cart_write_region == 3'b101),
+    .Cart_nCS(cart_ncs),
+    .Cart_Write(cart_write_ram),
     .Cart_WriteAddr(cart_write_addr),
     .Cart_WriteData(cart_write_data),
 
-    .sys_resetn(resetn),
+    .sys_resetn(cart_resetn),
     .sys_clock(sys_clock),
     .Ram_bank_id(ram_bank_id),
     .Reg_OutputValid(Reg_OutputValid),
@@ -337,7 +335,7 @@ ag32gbd_cam gbdcam(
 
     .sys_clock(sys_clock),
     .adc_clock(bus_clock),
-    .sys_resetn(resetn),
+    .sys_resetn(cart_resetn),
 
     .Sens_START(top_SENS_START),
     .Sens_SIN(top_SENS_SIN),
@@ -360,7 +358,7 @@ ag32gbd_cam gbdcam(
 
     .isGbdWritingRam(top_isGbdWritingRam),
     .RamNewRun(top_ramNewRunReset),
-    .BlockBufferDataReady(topBlockDataReady),
+    .BlockBufferDataReady(topBlockDataReady)
 );
 
 

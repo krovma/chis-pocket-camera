@@ -5,32 +5,79 @@ module ag32gbd_rom (
     input       [15:0]    Cart_a,
     input                 Cart_Write,
     input       [2:0]     Cart_WriteRegion,
-    input       [5:0]     Cart_WriteData,
+    input                 Cart_WriteRam,
+    input                 Cart_WritePageZero,
+    input       [6:0]     Cart_WriteAddr,
+    input       [7:0]     Cart_WriteData,
 
     input                 sys_resetn,
+    input                 cart_resetn,
     input                 sys_clock,
 
+    output                Reset_Request,
     output [22:14]        Rom_a,
     output                Rom_nCS
 );
 
-reg [5:0] bank_id = 6'h01; // default select bank 01
+reg [2:0] slot_id = 3'b000;
+reg       slot_locked = 1'b0;
+reg       menu_mode = 1'b0;
+reg       control_bank = 1'b0;
+reg [6:0] bank_id = 7'h01;
 
-wire is_rom_addr = (Cart_a[15] == 1'b0); // 0000-7FFF
 wire is_rom_bank0_addr = (Cart_a[15:14] == 2'b0); // 0000-3FFF
 wire is_rom_bank_id = (Cart_WriteRegion == 3'b001); // 2000-3FFF
+wire is_ram_bank_id = (Cart_WriteRegion == 3'b010); // 4000-5FFF
+// Only writes to 0000-7FFF count. The first write also takes effect
+// normally in the ROM/RAM bank and write-enable registers.
+wire first_mbc_write = Cart_Write && !Cart_WriteRegion[2] && !menu_mode && !slot_locked;
+wire menu_entry = is_ram_bank_id && Cart_WritePageZero &&
+                  (Cart_WriteAddr == 7'h00) && (Cart_WriteData == 8'h1F);
 
+// Cart_WriteRam qualifies /CS and A000-BFFF at the sampled /WR release.
+// Offset 00 repeats every 80h, just like the camera register window.
+assign Reset_Request = menu_mode && control_bank && Cart_WriteRam &&
+                       (Cart_WriteAddr == 7'h00) &&
+                       (Cart_WriteData >= 8'h02) && (Cart_WriteData <= 8'h07);
+
+// Only the AG32 reset unlocks the slot. The host reset starts on the
+// same clock edge as the slot change and leaves the new prefix intact.
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
-        bank_id <= 6'h01;
-    end else if (Cart_Write && is_rom_bank_id) begin
-        bank_id <= Cart_WriteData;
+        slot_id <= 3'b000;
+        slot_locked <= 1'b0;
+        menu_mode <= 1'b0;
+        control_bank <= 1'b0;
+    end else if (first_mbc_write) begin
+        // Exactly 4000=1F enters the menu. All other first writes lock slot 00.
+        slot_locked <= !menu_entry;
+        menu_mode <= menu_entry;
+        control_bank <= menu_entry;
+    end else if (Reset_Request) begin
+        slot_id <= Cart_WriteData[2:0];
+        slot_locked <= 1'b1;
+        menu_mode <= 1'b0;
+        control_bank <= 1'b0;
+    end else if (menu_mode && Cart_Write && is_ram_bank_id) begin
+        // Require the full 1Fh byte so e.g. FFh cannot arm a launch.
+        // The menu may switch back to FRAM and still access all 2 MiB.
+        control_bank <= (Cart_WriteData == 8'h1F);
     end
 end
 
-wire [22:14] rom_addr_high = {3'b000, bank_id[5:0]};
-assign Rom_nCS = Cart_a[15]; //!is_rom_addr;
-assign Rom_a[22:14] = is_rom_bank0_addr ? 9'b0 : rom_addr_high[22:14];
+always @(negedge cart_resetn or posedge sys_clock) begin
+    if (!cart_resetn) begin
+        bank_id <= 7'h01;
+    end else if (Cart_Write && is_rom_bank_id) begin
+        bank_id <= {menu_mode && Cart_WriteData[6], Cart_WriteData[5:0]};
+    end
+end
+
+// Both CPU windows are relative to the selected 1 MiB slot. Only
+// the menu uses bank bit 6 as A20, and its slot prefix is always zero.
+assign Rom_nCS = Cart_a[15] || !cart_resetn;
+assign Rom_a[22:14] = is_rom_bank0_addr ? {slot_id, 6'b0} :
+                       {slot_id[2:1], slot_id[0] | bank_id[6], bank_id[5:0]};
 
 endmodule
 `default_nettype wire
