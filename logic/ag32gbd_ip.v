@@ -113,23 +113,24 @@ ag32gbd_reset gbdreset(
 
 wire [22:14] output_rom_a;
 wire output_rom_nCS;
+wire flash_mode;
+wire [7:0] flash_status;
 
 // Sample the host bus and /WR together. Commit on the synchronized release
 // of /WR, using the last low sample so a change at the pins cannot retarget
 // the write. Only retain the address bits used by the register decoders.
 reg [2:0] cart_nwr_samples = 3'b111;
-// The boot command needs A12:A7 all zero. Keep this bit aligned with
-// the last low /WR sample without widening the camera register address.
-reg [19:0] cart_write_sample, cart_write_sync, cart_write_previous;
+// Preserve A12 for MBC5 and the exact 4000h decode for boot commands.
+reg [20:0] cart_write_sample, cart_write_sync, cart_write_previous;
 always @(negedge cart_resetn or posedge sys_clock) begin
     if (!cart_resetn) begin
         cart_nwr_samples <= 3'b111;
-        cart_write_sample <= 20'b0;
-        cart_write_sync <= 20'b0;
-        cart_write_previous <= 20'b0;
+        cart_write_sample <= 21'b0;
+        cart_write_sync <= 21'b0;
+        cart_write_previous <= 21'b0;
     end else begin
         cart_nwr_samples <= {cart_nwr_samples[1:0], top_nWR};
-        cart_write_sample <= {top_A[12:7] == 6'b0, top_nCS, top_A[15:13], top_A[6:0], top_D};
+        cart_write_sample <= {top_A[12], top_A[12:7] == 6'b0, top_nCS, top_A[15:13], top_A[6:0], top_D};
         cart_write_sync <= cart_write_sample;
         cart_write_previous <= cart_write_sync;
     end
@@ -137,15 +138,20 @@ end
 
 wire cart_write_end = !cart_nwr_samples[2] && cart_nwr_samples[1];
 wire cart_write_page_zero;
+wire cart_write_a12;
 wire cart_write_ncs;
 wire [2:0] cart_write_region;
 wire [6:0] cart_write_addr;
 wire [7:0] cart_write_data;
-assign {cart_write_page_zero, cart_write_ncs, cart_write_region,
+assign {cart_write_a12, cart_write_page_zero, cart_write_ncs, cart_write_region,
         cart_write_addr, cart_write_data} = cart_write_previous;
 wire cart_write_ram = cart_write_end && !cart_write_ncs && cart_write_region == 3'b101;
 
 ag32gbd_rom gbdrom(
+    .Cart_nRD(top_nRD),
+    .Cart_WriteA12(cart_write_a12),
+    .Flash_Mode(flash_mode),
+    .Flash_Status(flash_status),
     .Cart_a(top_A),
     .Cart_Write(cart_write_end),
     .Cart_WriteRegion(cart_write_region),
@@ -183,7 +189,8 @@ ag32gbd_ram gbdram(
     .Cart_nWR(top_nWR),
     .Cart_nRD(top_nRD),
     .Cart_nCS(cart_ncs),
-    .Cart_Write(cart_write_end),
+    // Freeze RAM bank 1A: payload writes must not select FRAM or camera registers.
+    .Cart_Write(cart_write_end && !flash_mode),
     .Cart_WriteRegion(cart_write_region),
     .Cart_WriteData(cart_write_data[4:0]),
 
@@ -384,9 +391,10 @@ assign top_nLED_RAMIO = ~top_isGbdWritingRam & ~isAccessingRam;
 
 //output assignments
 wire isReadingReg = Reg_OutputValid;
-//wire isReadRAM = cart_a[15:13] == 3'b101 && !cart_nRD && !cart_nCS;
+wire isReadingFlashStatus = flash_mode && !cart_ncs && !top_nRD && (top_A[15:1] == 15'h5000);
 
-assign top_D[7:0] = (isReadingReg ? Reg_OutputData[7:0] : (isReadingRAM ? RamOutputData[7:0] : 8'bz));
+assign top_D[7:0] = isReadingFlashStatus ? flash_status :
+                    isReadingReg ? Reg_OutputData : (isReadingRAM ? RamOutputData : 8'bz);
 
 endmodule
 
