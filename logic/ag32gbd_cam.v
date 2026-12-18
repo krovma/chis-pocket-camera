@@ -330,8 +330,15 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                     exposure_counter <= 0;
                 end else begin
                     Sens_START <= 0;
-                    exposure_counter = exposure_counter + 19'b1;
-                    main_state <= S_EXPOSURE;
+                    // At C=0 the first exposure tick would already be past
+                    // the target. Keep START intact and take the normal read delay.
+                    if (exposure_steps_xck == 0) begin
+                        small_counter <= 0;
+                        main_state <= S_WAIT1;
+                    end else begin
+                        exposure_counter <= 19'd1;
+                        main_state <= S_EXPOSURE;
+                    end
                 end
             end
         end
@@ -343,7 +350,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                     main_state <= S_WAIT1;
                     small_counter <= 0;
                 end else begin
-                    exposure_counter = exposure_counter + 19'b1;
+                    exposure_counter <= exposure_counter + 19'b1;
                 end
             end
         end

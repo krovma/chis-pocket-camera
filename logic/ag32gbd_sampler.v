@@ -23,7 +23,33 @@ module ag32gbd_sampler(
 reg adc_en;
 wire [11:0] adc_db;
 wire adc_eoc;
-reg [7:0] AdcOutput;
+(* preserve, noprune *) reg [11:0] AdcOutput;
+
+// GRAD3856: x is the full 12-bit ADC code (nominal 3.3 V range).
+// y = 5*x/8 + 428    for 0 <= x < 3856
+// y = 2*x - 4874     for 3856 <= x < 4095
+// y = 4095           for x == 4095 (full-scale white)
+// Both segments meet at y = 2838. Compare q = 8*y with 8*(16*T)
+// to preserve the fractional bits up to the final 2-bit quantization.
+function [1:0] Quantize;
+    input [11:0] raw;
+    input [7:0] lo, mid, hi;
+    reg [14:0] q;
+    begin
+        if (&raw)
+            q = 15'd32760;
+        else if (raw < 12'd3856)
+            q = {1'b0, raw, 2'b0} + {3'b0, raw} + 15'd3424;
+        else
+            // Here x = 3840 + raw[7:0], so q = 22448 + 16*raw[7:0].
+            q = {3'b0, raw[7:0], 4'b0} + 15'd22448;
+        if      (q < {lo, 7'b0})  Quantize = 2'b11;
+        else if (q < {mid, 7'b0}) Quantize = 2'b10;
+        else if (q < {hi, 7'b0})  Quantize = 2'b01;
+        else                      Quantize = 2'b00;
+    end
+endfunction
+
 reg [2:0] AdcEocEdge;
 
 alta_adc adc_inst(
@@ -166,21 +192,13 @@ always @(negedge sys_resetn or posedge sys_clock) begin
         end
         S_WAIT: begin
             if (AdcEocEdge[1] && !AdcEocEdge[0]) begin
-                AdcOutput[7:0] <= adc_db[11:4];
+                AdcOutput <= adc_db;
                 adc_en <= 1'b0;
                 State <= S_OUTPUT;
             end
         end
         S_OUTPUT: begin
-            if (AdcOutput < RegLow) begin
-                SampledValue <= 2'b11;
-            end else if (AdcOutput < RegMid) begin
-                SampledValue <= 2'b10;
-            end else if (AdcOutput < RegHigh) begin
-                SampledValue <= 2'b01;
-            end else begin
-                SampledValue <= 2'b00;
-            end
+            SampledValue <= Quantize(AdcOutput, RegLow, RegMid, RegHigh);
             regSampleDone <= 1'b1;
             ReadyToTransit <= 0;
             ReadyToTransit2 <= 0;
