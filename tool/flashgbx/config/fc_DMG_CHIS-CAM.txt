@@ -1,13 +1,13 @@
 {
 	"type":"DMG",
 	"names":[
-		"CHIS-CAM 8 MiB (MAC-GBD, full erase)"
+		"Chis Pocket Camera 8 MiB (MAC-GBD)"
 	],
 	"flash_ids":[
 		[ 0xC2, 0xC2, 0x7E, 0x7E ]
 	],
 	"voltage":3.3,
-	"manual_select":false,
+	"manual_select":true,
 	"flash_size":0x800000,
 	"start_addr":0x4000,
 	"first_bank":0,
@@ -18,8 +18,19 @@
 	"write_mbc":0x19,
 	"command_set":"CHIS-CAM",
 	"commands":{
-		"unlock":[
-			[ 0x4000, 0x1A ]
+		"chis_unlock":[
+			[ 0x4000, 0xA0 ],
+			[ 0x4000, 0xC0 ],
+			[ 0x4000, 0xE0 ],
+			[ 0x4000, 0x80 ],
+			[ 0x4000, 0x60 ]
+		],
+		"chis_exit":[
+			[ 0x4000, 0xA0 ],
+			[ 0x4000, 0x60 ],
+			[ 0x4000, 0x80 ],
+			[ 0x4000, 0xE0 ],
+			[ 0x4000, 0xC0 ]
 		],
 		"reset":[
 			[ 0x0, 0xF0 ]

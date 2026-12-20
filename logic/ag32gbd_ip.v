@@ -115,21 +115,30 @@ wire [22:14] output_rom_a;
 wire output_rom_nCS;
 wire flash_mode;
 wire [7:0] flash_status;
+// Hold the camera, RAM controller and capture writer idle throughout a ROM
+// session. On exit RAM bank and write enable both start from zero.
+wire peripheral_resetn = cart_resetn && !flash_mode;
+wire peripheral_ncs = cart_ncs || flash_mode;
 
 // Sample the host bus and /WR together. Commit on the synchronized release
 // of /WR, using the last low sample so a change at the pins cannot retarget
 // the write. Only retain the address bits used by the register decoders.
 reg [2:0] cart_nwr_samples = 3'b111;
+// Align valid ROM reads with cart_write_previous, not the live pins. A read
+// immediately after a write must cancel that prefix, not the preceding one.
+reg [2:0] cart_rom_reads = 3'b000;
 // Preserve A12 for MBC5 and the exact 4000h decode for boot commands.
 reg [20:0] cart_write_sample, cart_write_sync, cart_write_previous;
 always @(negedge cart_resetn or posedge sys_clock) begin
     if (!cart_resetn) begin
         cart_nwr_samples <= 3'b111;
+        cart_rom_reads <= 3'b000;
         cart_write_sample <= 21'b0;
         cart_write_sync <= 21'b0;
         cart_write_previous <= 21'b0;
     end else begin
         cart_nwr_samples <= {cart_nwr_samples[1:0], top_nWR};
+        cart_rom_reads <= {cart_rom_reads[1:0], top_nWR && !top_nRD && !top_A[15]};
         cart_write_sample <= {top_A[12], top_A[12:7] == 6'b0, top_nCS, top_A[15:13], top_A[6:0], top_D};
         cart_write_sync <= cart_write_sample;
         cart_write_previous <= cart_write_sync;
@@ -149,6 +158,7 @@ wire cart_write_ram = cart_write_end && !cart_write_ncs && cart_write_region == 
 
 ag32gbd_rom gbdrom(
     .Cart_nRD(top_nRD),
+    .Cart_ReadROM(cart_rom_reads[2]),
     .Cart_WriteA12(cart_write_a12),
     .Flash_Mode(flash_mode),
     .Flash_Status(flash_status),
@@ -188,13 +198,12 @@ ag32gbd_ram gbdram(
     .Cart_d(top_D),
     .Cart_nWR(top_nWR),
     .Cart_nRD(top_nRD),
-    .Cart_nCS(cart_ncs),
-    // Freeze RAM bank 1A: payload writes must not select FRAM or camera registers.
+    .Cart_nCS(peripheral_ncs),
     .Cart_Write(cart_write_end && !flash_mode),
     .Cart_WriteRegion(cart_write_region),
     .Cart_WriteData(cart_write_data[4:0]),
 
-    .sys_resetn(cart_resetn),
+    .sys_resetn(peripheral_resetn),
     .sys_clock(sys_clock),
 
     .is_gbd_writing_ram(top_isGbdWritingRam),
@@ -215,7 +224,7 @@ ag32gbd_ram gbdram(
     .is_accessing_ram(isAccessingRam)
 );
 
-assign isReadingRAM = isAccessingRam && !top_nRD && !cart_ncs;
+assign isReadingRAM = isAccessingRam && !top_nRD && !peripheral_ncs;
 
 // modules using bram
 
@@ -239,7 +248,7 @@ wire            BufferReadDataReady;
 
 ag32gbd_bram_ctrl gbdbram_ctrl(
     .sys_clock(sys_clock),
-    .resetn(cart_resetn),
+    .resetn(peripheral_resetn),
 
     .FlipBuffer(FlipBuffer),
 
@@ -269,7 +278,7 @@ wire topBlockDataReady;
 wire top_ramNewRunReset;
 
 ag32gbd_ram_write gbdram_write(
-    .sys_resetn(cart_resetn),
+    .sys_resetn(peripheral_resetn),
     .sys_clock(sys_clock),
     .cart_CLK(top_CLK),
 
@@ -304,12 +313,12 @@ wire                 Flag_CamCaptureFinish;
 ag32gbd_reg gbdreg(
     .Cart_a(top_A),
     .Cart_nRD(top_nRD),
-    .Cart_nCS(cart_ncs),
-    .Cart_Write(cart_write_ram),
+    .Cart_nCS(peripheral_ncs),
+    .Cart_Write(cart_write_ram && !flash_mode),
     .Cart_WriteAddr(cart_write_addr),
     .Cart_WriteData(cart_write_data),
 
-    .sys_resetn(cart_resetn),
+    .sys_resetn(peripheral_resetn),
     .sys_clock(sys_clock),
     .Ram_bank_id(ram_bank_id),
     .Reg_OutputValid(Reg_OutputValid),
@@ -342,7 +351,7 @@ ag32gbd_cam gbdcam(
 
     .sys_clock(sys_clock),
     .adc_clock(bus_clock),
-    .sys_resetn(cart_resetn),
+    .sys_resetn(peripheral_resetn),
 
     .Sens_START(top_SENS_START),
     .Sens_SIN(top_SENS_SIN),

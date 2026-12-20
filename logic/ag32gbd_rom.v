@@ -4,6 +4,7 @@
 module ag32gbd_rom (
     input       [15:0]    Cart_a,
     input                 Cart_nRD,
+    input                 Cart_ReadROM,
     input                 Cart_Write,
     input       [2:0]     Cart_WriteRegion,
     input                 Cart_WriteRam,
@@ -24,20 +25,43 @@ module ag32gbd_rom (
 );
 
 reg [2:0] slot_id = 3'b000;
-reg       slot_locked = 1'b0;
+reg       first_pending = 1'b1;
 reg       menu_mode = 1'b0;
 reg       control_bank = 1'b0;
 reg [8:0] bank_id = 9'h001;
+reg [2:0] key_step = 3'd0;
 
 wire is_rom_bank0_addr = (Cart_a[15:14] == 2'b0); // 0000-3FFF
 wire is_rom_bank_id = (Cart_WriteRegion == 3'b001); // 2000-3FFF
 wire is_ram_bank_id = (Cart_WriteRegion == 3'b010); // 4000-5FFF
 // Only writes to 0000-7FFF count. The first write also takes effect
 // normally in the ROM/RAM bank and write-enable registers.
-wire first_mbc_write = Cart_Write && !Cart_WriteRegion[2] && !menu_mode && !slot_locked;
+wire first_mbc_write = Cart_Write && !Cart_WriteRegion[2] && first_pending;
 wire at_4000 = is_ram_bank_id && Cart_WritePageZero && (Cart_WriteAddr == 7'h00);
 wire menu_entry = at_4000 && (Cart_WriteData == 8'h1F);
-wire flash_entry = at_4000 && (Cart_WriteData == 8'h1A);
+
+// Same port, two directions: enter A0 C0 E0 80 60, exit A0 60 80 E0 C0.
+// Only slot zero outside the menu is eligible, even after a host /RESET.
+wire key_write = Cart_Write && at_4000 && !menu_mode && (slot_id == 3'd0);
+wire change_mode = key_write && (key_step == 3'd4) &&
+                   (Cart_WriteData == (Flash_Mode ? 8'hC0 : 8'h60));
+
+always @(negedge cart_resetn or posedge sys_clock) begin
+    if (!cart_resetn) begin
+        key_step <= 3'd0;
+    end else if (key_write) begin
+        if (Cart_WriteData == 8'hA0)
+            key_step <= 3'd1;
+        else case (key_step)
+            3'd1: key_step <= (Cart_WriteData == (Flash_Mode ? 8'h60 : 8'hC0)) ? 3'd2 : 3'd0;
+            3'd2: key_step <= (Cart_WriteData == (Flash_Mode ? 8'h80 : 8'hE0)) ? 3'd3 : 3'd0;
+            3'd3: key_step <= (Cart_WriteData == (Flash_Mode ? 8'hE0 : 8'h80)) ? 3'd4 : 3'd0;
+            default: key_step <= 3'd0;
+        endcase
+    end else if (Cart_Write || Cart_ReadROM) begin
+        key_step <= 3'd0;
+    end
+end
 
 // Cart_WriteRam qualifies /CS and A000-BFFF at the sampled /WR release.
 // Offset 00 repeats every 80h, just like the camera register window.
@@ -51,18 +75,18 @@ always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
         slot_id <= 3'b000;
         Flash_Mode <= 1'b0;
-        slot_locked <= 1'b0;
+        first_pending <= 1'b1;
         menu_mode <= 1'b0;
         control_bank <= 1'b0;
     end else if (first_mbc_write) begin
-        // 1A and 1F are mutually exclusive and sampled only on the first write.
-        Flash_Mode <= flash_entry;
-        slot_locked <= !menu_entry;
+        // Only the menu relies on the first MBC write. A0 already counts above.
+        first_pending <= 1'b0;
         menu_mode <= menu_entry;
         control_bank <= menu_entry;
+    end else if (change_mode) begin
+        Flash_Mode <= !Flash_Mode;
     end else if (Reset_Request) begin
         slot_id <= Cart_WriteData[2:0];
-        slot_locked <= 1'b1;
         menu_mode <= 1'b0;
         control_bank <= 1'b0;
     end else if (menu_mode && Cart_Write && is_ram_bank_id) begin
@@ -74,6 +98,8 @@ end
 
 always @(negedge cart_resetn or posedge sys_clock) begin
     if (!cart_resetn) begin
+        bank_id <= 9'h001;
+    end else if (change_mode) begin
         bank_id <= 9'h001;
     end else if (Cart_Write && is_rom_bank_id) begin
         if (Flash_Mode) begin
