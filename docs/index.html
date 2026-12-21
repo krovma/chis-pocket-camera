@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="使用AG32实现的Game Boy Camera合卡，无损改装">
+  <title>Chis Pocket Camera</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <div class="language-switcher" role="group" aria-label="语言 / Language">
+      <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">中文</button>
+      <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+    </div>
+    <header>
+      <h1 lang="en">Chis Pocket Camera</h1>
+      <p id="intro" data-en="An AG32-based flashable 6-in-1 GameBoy Camera GamePak that leaves the original PCB intact.">使用AG32实现的Game Boy Camera合卡，无损改装</p>
+    </header>
+
+    <h2>施工中 Page WIP...</h2>
+
+    <section aria-labelledby="features">
+      <h2 id="features" data-en="Features">功能</h2>
+      <ul>
+        <li data-en="Lets you select a ROM from a menu and back up save data.">提供多 ROM 选择菜单和存档备份。</li>
+        <li data-en="Uses FRAM to retain save data without a battery.">使用 FRAM 保存存档，无需电池。</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="hardware">
+      <h2 id="hardware" data-en="Hardware">硬件</h2>
+      <table>
+        <thead><tr><th scope="col" data-en="Component">器件</th><th scope="col" data-en="Model">型号</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" data-en="Controller">主控</th><td>AG32VF303VCT6</td></tr>
+          <tr><th scope="row">ROM</th><td>MX29GL640EBTI · 8 MB NOR Flash</td></tr>
+          <tr><th scope="row" data-en="Save memory">存档</th><td>FM28V100 FRAM</td></tr>
+          <tr><th scope="row" data-en="Camera module">摄像头</th><td>M64282FP</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="links">
+      <h2 id="links" data-en="Project files">项目资料</h2>
+      <ul>
+        <li><a href="https://github.com/krovma/chis-pocket-camera" data-en="GitHub repository">GitHub 仓库</a><span data-en=" for source code and project documentation.">，包含源代码和项目说明。</span></li>
+        <li><a href="https://github.com/krovma/chis-pocket-camera/tree/master/PCB" data-en="PCB files">PCB 文件</a><span data-en=" with EasyEDA project files and Gerbers.">，包含立创 EDA 工程和 Gerber。</span></li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const languageButtons = document.querySelectorAll('[data-language]');
+    const translations = [...document.querySelectorAll('[data-en]')].map(element => ({
+      element, chinese: element.textContent, english: element.dataset.en
+    }));
+    const description = document.querySelector('meta[name="description"]');
+    const intro = document.getElementById('intro');
+    const storageKey = 'chis-pocket-camera-language';
+
+    function setLanguage(language) {
+      const english = language === 'en';
+      document.documentElement.lang = language;
+      translations.forEach(({ element, chinese, english: text }) => {
+        element.textContent = english ? text : chinese;
+      });
+      description.content = intro.textContent;
+      languageButtons.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.language === language));
+      });
+      try { localStorage.setItem(storageKey, language); } catch {}
+    }
+
+    languageButtons.forEach(button => {
+      button.addEventListener('click', () => setLanguage(button.dataset.language));
+    });
+    let language = 'zh-CN';
+    try {
+      if (localStorage.getItem(storageKey) === 'en') language = 'en';
+    } catch {}
+    setLanguage(language);
+  </script>
+</body>
+</html>
