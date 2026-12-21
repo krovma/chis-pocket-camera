@@ -43,12 +43,15 @@ This project is based on AntonioND's marvelous reverse job [gbcam-rev-engineer](
 <summary>Click if you want to see some dev logs.</summary>
 
 刚发布的汉化的日版相机ROM也通过了测试。
+
 The recently released translated Rev. JPN ROM also passed the test.
 
 -------Update---------
 
 基本上完成了，合卡烧录和菜单也OK，整理文档中……
+
 Almost finished everything. Added 6-in-1 feature and adapted ROM logic for menu/flashing.
+
 Now writing guides to reproduce one.
 
 NOR Slot |	NOR Addr Range	| Content
