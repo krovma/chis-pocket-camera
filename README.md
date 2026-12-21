@@ -39,6 +39,32 @@ This project is based on AntonioND's marvelous reverse job [gbcam-rev-engineer](
 [linscon](https://oshwhub.com/linscon/works) helped fixing gliches in pictures.
 
 # Progress
+<details>
+<summary>Click if you want to see some dev logs.</summary>
+
+刚发布的汉化的日版相机ROM也通过了测试。
+The recently released translated Rev. JPN ROM also passed the test.
+
+-------Update---------
+
+基本上完成了，合卡烧录和菜单也OK，整理文档中……
+Almost finished everything. Added 6-in-1 feature and adapted ROM logic for menu/flashing.
+Now writing guides to reproduce one.
+
+NOR Slot |	NOR Addr Range	| Content
+------|-------------------|-----
+0	| 000000-0FFFFF	| Menu ROM
+1	| 100000-1FFFFF	| SRAM backup zone, holdes 8*128KB SRAM backup
+2	| 200000-2FFFFF	| gb-photo
+3	| 300000-3FFFFF	| JP
+4	| 400000-4FFFFF	| US/EU
+5	| 500000-5FFFFF	| Gold
+6	| 600000-6FFFFF	| Hello Kitty
+7	| 700000-7FFFFF	| Debagame Proto
+
+Photo! uses only 1MB ROM space even with all backup slot used, which perfectly fits here.
+
+------Update------
 
 各机型启动已正常。
 
@@ -85,3 +111,4 @@ Compatible with [Photo!](https://github.com/untoxa/gb-photo), and flashing camer
 First working PCB
 
 ![First working version of the PCB](https://github.com/krovma/pocket-free-cam/blob/master/resources/IMG_5523.jpg)
+</details>
