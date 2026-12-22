@@ -3,72 +3,251 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="使用AG32实现的Game Boy Camera合卡，无损改装">
-  <title>Chis Pocket Camera</title>
+  <meta name="description" content="Chis Pocket Camera 制作与使用指南：PCB 与焊接、固件烧录、合卡 ROM 打包、ROM 烧录与存档操作。">
+  <meta name="theme-color" content="#263045">
+  <title>Chis Pocket Camera · 制作与使用指南</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
-    <div class="language-switcher" role="group" aria-label="语言 / Language">
-      <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">中文</button>
-      <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+  <a class="skip-link" href="#guide" data-en="Skip to the guide">跳转到正文</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="contents-toggle" type="button" aria-expanded="true" aria-controls="page-contents">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M7.5 4v12M10.5 7h4M10.5 10h4M10.5 13h4"/></svg>
+        <span data-en="Contents">目录</span>
+      </button>
+      <div class="header-actions">
+        <a class="repository-link" href="https://github.com/krovma/chis-pocket-camera">GitHub <span aria-hidden="true">↗</span></a>
+        <div class="language-switcher" role="group" aria-label="语言 / Language">
+          <button type="button" lang="zh-CN" data-language="zh-CN" aria-pressed="true">中文</button>
+          <button type="button" lang="en" data-language="en" aria-pressed="false">English</button>
+        </div>
+      </div>
     </div>
-    <header>
+  </header>
+  <div class="contents-backdrop" hidden></div>
+
+  <main id="top" class="page">
+    <header class="page-header">
+      <p class="eyebrow" data-en="BUILD &amp; USE GUIDE">制作与使用指南</p>
       <h1 lang="en">Chis Pocket Camera</h1>
-      <p id="intro" data-en="An AG32-based flashable 6-in-1 GameBoy Camera GamePak that leaves the original PCB intact.">使用AG32实现的Game Boy Camera合卡，无损改装</p>
     </header>
 
-    <h2>施工中 Page WIP...</h2>
+    <div class="layout">
+      <aside id="page-contents" class="contents">
+        <nav aria-labelledby="contents-title">
+          <p id="contents-title" class="contents-title" data-en="ON THIS PAGE">本页目录</p>
+          <ol class="contents-list">
+            <li><a href="#overview" aria-current="location" data-en="Overview">项目简介</a></li>
+            <li class="contents-group">
+              <div class="contents-item">
+                <a href="#pcb" data-en="PCB, BOM &amp; assembly">PCB、BOM 与焊接</a>
+                <button class="section-toggle" type="button" aria-expanded="true" aria-controls="pcb-contents" aria-label="展开或收起 PCB 子目录" data-en-aria-label="Expand or collapse PCB subsections"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></button>
+              </div>
+              <ol id="pcb-contents" class="contents-children">
+                <li><a href="#pcb-order" data-en="JLCPCB order settings">嘉立创下单参数</a></li>
+                <li><a href="#bom" data-en="BOM &amp; component notes">BOM 与器件说明</a></li>
+                <li><a href="#assembly" data-en="Assembly guide">焊接指南</a></li>
+              </ol>
+            </li>
+            <li class="contents-group">
+              <div class="contents-item">
+                <a href="#firmware" data-en="Firmware programming">固件烧录</a>
+                <button class="section-toggle" type="button" aria-expanded="true" aria-controls="firmware-contents" aria-label="展开或收起固件烧录子目录" data-en-aria-label="Expand or collapse firmware subsections"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></button>
+              </div>
+              <ol id="firmware-contents" class="contents-children">
+                <li><a href="#dap-link" data-en="DAP-Link / AGM">DAP-Link / AGM</a></li>
+                <li><a href="#j-link">J-Link</a></li>
+              </ol>
+            </li>
+            <li><a href="#rom-packing" data-en="Multicart ROM packing">合卡 ROM 打包</a></li>
+            <li class="contents-group">
+              <div class="contents-item">
+                <a href="#rom-flashing" data-en="ROM flashing">烧录 ROM</a>
+                <button class="section-toggle" type="button" aria-expanded="true" aria-controls="flashing-contents" aria-label="展开或收起 ROM 烧录子目录" data-en-aria-label="Expand or collapse ROM flashing subsections"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 6 3 3 3-3"/></svg></button>
+              </div>
+              <ol id="flashing-contents" class="contents-children">
+                <li><a href="#flashgbx-setup" data-en="FlashGBX setup">FlashGBX 安装与配置</a></li>
+                <li><a href="#general-programmers" data-en="GBFlash / GBxCart">GBFlash / GBxCart</a></li>
+                <li><a href="#chis-programmers" data-en="Chis programmers">Chis 专用烧录器</a></li>
+              </ol>
+            </li>
+            <li><a href="#saves" data-en="Multicart saves">合卡存档</a></li>
+          </ol>
+        </nav>
+      </aside>
 
-    <section aria-labelledby="features">
-      <h2 id="features" data-en="Features">功能</h2>
-      <ul>
-        <li data-en="Lets you select a ROM from a menu and back up save data.">提供多 ROM 选择菜单和存档备份。</li>
-        <li data-en="Uses FRAM to retain save data without a battery.">使用 FRAM 保存存档，无需电池。</li>
-      </ul>
-    </section>
+      <article id="guide" class="guide" tabindex="-1">
+        <section id="overview" aria-labelledby="overview-title">
+          <h2 id="overview-title"><span data-en="Overview">项目简介</span></h2>
+          <p data-en="Chis Pocket Camera is an AG32-based flashable Game Boy Camera cartridge. It uses an M64282FP camera module from an original cartridge, without requiring the original MAC-GBD controller to be desoldered.">Chis Pocket Camera 是一款使用 AG32 实现的 Game Boy 可烧录相机卡带。它使用原版卡带的 M64282FP 摄像头模组，无需拆焊原版 MAC-GBD 主控芯片。</p>
+          <ul>
+            <li data-en="The AG32VF303VCT6 handles cartridge logic and camera control.">使用 AG32VF303VCT6 实现卡带逻辑与相机控制。</li>
+            <li data-en="An 8 MiB NOR flash stores ROM data.">使用 8 MiB NOR Flash 存放 ROM 数据。</li>
+            <li data-en="FRAM retains save data without a battery.">使用 FRAM 保存存档，无需电池。</li>
+          </ul>
+          <p class="resource-links"><a href="https://github.com/krovma/chis-pocket-camera" data-en="Project repository ↗">项目仓库 ↗</a></p>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" alt="项目实物图片占位" data-en-alt="Placeholder for the assembled camera cartridge">
+            <figcaption data-en="Assembled cartridge · image placeholder">项目实物 · 图片占位</figcaption>
+          </figure>
+        </section>
 
-    <section aria-labelledby="hardware">
-      <h2 id="hardware" data-en="Hardware">硬件</h2>
-      <table>
-        <thead><tr><th scope="col" data-en="Component">器件</th><th scope="col" data-en="Model">型号</th></tr></thead>
-        <tbody>
-          <tr><th scope="row" data-en="Controller">主控</th><td>AG32VF303VCT6</td></tr>
-          <tr><th scope="row">ROM</th><td>MX29GL640EBTI · 8 MB NOR Flash</td></tr>
-          <tr><th scope="row" data-en="Save memory">存档</th><td>FM28V100 FRAM</td></tr>
-          <tr><th scope="row" data-en="Camera module">摄像头</th><td>M64282FP</td></tr>
-        </tbody>
-      </table>
-    </section>
+        <section id="pcb" aria-labelledby="pcb-title">
+          <h2 id="pcb-title"><span data-en="PCB, BOM &amp; assembly">PCB 与 BOM，焊接指南</span></h2>
+          <p><span data-en="The ">项目的 </span><a href="https://github.com/krovma/chis-pocket-camera/tree/master/PCB" data-en="PCB directory">PCB 目录</a><span data-en=" contains the EasyEDA project and Gerber files.">提供立创 EDA 工程和 Gerber 文件。</span></p>
 
-    <section aria-labelledby="links">
-      <h2 id="links" data-en="Project files">项目资料</h2>
-      <ul>
-        <li><a href="https://github.com/krovma/chis-pocket-camera" data-en="GitHub repository">GitHub 仓库</a><span data-en=" for source code and project documentation.">，包含源代码和项目说明。</span></li>
-        <li><a href="https://github.com/krovma/chis-pocket-camera/tree/master/PCB" data-en="PCB files">PCB 文件</a><span data-en=" with EasyEDA project files and Gerbers.">，包含立创 EDA 工程和 Gerber。</span></li>
-      </ul>
-    </section>
+          <h3 id="pcb-order" data-en="JLCPCB order settings">嘉立创 PCB 下单参数</h3>
+          <div class="table-scroll" role="region" aria-labelledby="pcb-order" tabindex="0">
+            <table>
+              <thead><tr><th scope="col" data-en="Setting">项目</th><th scope="col" data-en="Value">参数</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" data-en="Layers">层数</th><td data-en="4 layers">4 层</td></tr>
+                <tr><th scope="row" data-en="Stackup">叠层</th><td><code>JLC04081H-3313</code></td></tr>
+                <tr><th scope="row" data-en="Board thickness">板厚</th><td>0.8 mm</td></tr>
+                <tr><th scope="row" data-en="Surface finish">表面处理</th><td data-en="ENIG">沉金</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Order screenshots and the remaining manufacturing settings.">：下单截图及其余工艺参数。</span></p></div>
+
+          <h3 id="bom" data-en="BOM &amp; component notes">BOM 详情与器件说明</h3>
+          <div class="table-scroll" role="region" aria-labelledby="bom" tabindex="0">
+            <table>
+              <thead><tr><th scope="col" data-en="Component">器件</th><th scope="col" data-en="Model">型号</th><th scope="col" data-en="Notes">说明</th></tr></thead>
+              <tbody>
+                <tr><th scope="row" data-en="Controller">主控</th><td><code>AG32VF303VCT6</code></td><td data-en="Cartridge logic and camera control">卡带逻辑与相机控制</td></tr>
+                <tr><th scope="row">NOR Flash</th><td><code>MX29GL640EBTI</code></td><td data-en="8 MiB ROM storage">8 MiB ROM 存储</td></tr>
+                <tr><th scope="row" data-en="Save memory">存档存储器</th><td><code>FM28V100</code></td><td data-en="FRAM; no battery required">FRAM，无需电池</td></tr>
+                <tr><th scope="row" data-en="Camera module">摄像头模组</th><td><code>M64282FP</code></td><td data-en="From an original Pocket Camera / Game Boy Camera">来自原版 Pocket Camera / Game Boy Camera</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Complete BOM, reference designators, quantities, packages, sourcing codes and substitution notes.">：完整 BOM、位号、数量、封装、采购编号及替代料注释。</span></p></div>
+
+          <h3 id="assembly" data-en="Assembly guide">焊接指南</h3>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Assembly order, component orientation, soldering instructions, camera ribbon orientation and installation steps.">：焊接顺序、器件方向、焊接操作、摄像头排线方向与安装步骤。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="PCB 位号与焊接示意图片占位" data-en-alt="Placeholder for PCB reference designators and assembly diagrams">
+            <figcaption data-en="PCB reference designators &amp; assembly · image placeholder">PCB 位号与焊接图 · 图片占位</figcaption>
+          </figure>
+        </section>
+
+        <section id="firmware" aria-labelledby="firmware-title">
+          <h2 id="firmware-title"><span data-en="Firmware programming">固件烧录</span></h2>
+          <p data-en="DAP-Link is recommended for programming the AG32 firmware.">AG32 固件推荐使用 DAP-Link 烧录。</p>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Firmware downloads, version notes and a table matching firmware files to clock configurations.">：固件下载入口、版本说明及固件文件与晶振配置的对照表。</span></p></div>
+
+          <h3 id="dap-link" data-en="DAP-Link / AGM programmer">DAP-Link / AGM 专用烧录器操作</h3>
+          <p data-en="AGM DAP-Link is also used to calibrate the AG32 internal oscillator.">使用 AG32 内部晶振时，通过 AGM DAP-Link 完成校准。</p>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Programmer model, wiring and power connections, software installation, device selection, firmware loading, programming and calibration steps.">：烧录器型号、接线与供电、软件安装、芯片选择、固件加载、烧录及校准步骤。</span></p></div>
+
+          <h3 id="j-link" data-en="J-Link">J-Link 操作</h3>
+          <p data-en="J-Link requires the driver used by the programming software. Switch back to the original driver configuration before using STM32Cube again.">J-Link 需要更换为烧录工具使用的驱动。之后继续使用 STM32Cube 时，需要将驱动切换回原来的配置。</p>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Driver names, switching and restoration steps, wiring, programming software settings and programming commands.">：驱动名称、更换与恢复步骤、接线、烧录软件配置及烧录命令。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="固件烧录接线与软件操作图片占位" data-en-alt="Placeholder for firmware programmer wiring and software screenshots">
+            <figcaption data-en="Programmer wiring &amp; firmware programming · image placeholder">烧录器接线与固件烧录界面 · 图片占位</figcaption>
+          </figure>
+        </section>
+
+        <section id="rom-packing" aria-labelledby="rom-packing-title">
+          <h2 id="rom-packing-title"><span data-en="Multicart ROM packing">合卡 ROM 打包操作</span></h2>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Packing tool download and version, required ROM files, supported versions, packing options, output format and complete instructions.">：打包工具下载与版本、所需 ROM 文件、支持版本、打包选项、输出格式及完整操作步骤。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="合卡 ROM 打包工具界面图片占位" data-en-alt="Placeholder for the multicart ROM packing tool">
+            <figcaption data-en="Multicart ROM packing · image placeholder">合卡 ROM 打包界面 · 图片占位</figcaption>
+          </figure>
+        </section>
+
+        <section id="rom-flashing" aria-labelledby="rom-flashing-title">
+          <h2 id="rom-flashing-title"><span data-en="ROM flashing">烧录 ROM 操作</span></h2>
+          <p data-en="Use FlashGBX with the Chis Pocket Camera plugin and cartridge profile to program the cartridge ROM.">使用 FlashGBX 烧录卡带 ROM，并安装 Chis Pocket Camera 对应的插件和卡带配置文件。</p>
+
+          <h3 id="flashgbx-setup" data-en="FlashGBX plugin &amp; profile">FlashGBX 插件与配置文件安装</h3>
+          <p><span data-en="The plugin and cartridge profile are in the project’s ">插件和卡带配置文件位于项目的 </span><a href="https://github.com/krovma/chis-pocket-camera/tree/master/tool/flashgbx/config"><code>tool/flashgbx/config</code></a><span data-en=" directory."> 目录。</span></p>
+          <div class="table-scroll" role="region" aria-labelledby="flashgbx-setup" tabindex="0">
+            <table>
+              <thead><tr><th scope="col" data-en="File">文件</th><th scope="col" data-en="Purpose">用途</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>fc_DMG_CHIS-CAM.txt</code></th><td data-en="Chis Pocket Camera cartridge profile">Chis Pocket Camera 卡带配置</td></tr>
+                <tr><th scope="row"><code>plugins/chis_cam.py</code></th><td data-en="Chis Pocket Camera plugin">Chis Pocket Camera 插件</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": FlashGBX download and supported version, configuration directory location, file installation and plugin activation steps.">：FlashGBX 下载与适用版本、配置目录位置、文件复制及插件启用步骤。</span></p></div>
+
+          <h3 id="general-programmers" data-en="GBFlash / GBxCart &amp; general-purpose programmers">GBFlash / GBxCart 等通用烧录器</h3>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Supported hardware and firmware versions, cartridge connection, power settings, cartridge detection, backup, ROM selection, writing and verification steps.">：支持的烧录器与固件版本、卡带连接、供电设置、卡带识别、备份、ROM 选择、写入及校验步骤。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="FlashGBX 配置与 ROM 烧录界面图片占位" data-en-alt="Placeholder for FlashGBX setup and ROM flashing screenshots">
+            <figcaption data-en="FlashGBX setup &amp; ROM flashing · image placeholder">FlashGBX 配置与 ROM 烧录界面 · 图片占位</figcaption>
+          </figure>
+
+          <h3 id="chis-programmers" data-en="Chis-specific programmers (盖中盖 / 碳酸钙)">盖中盖 / 碳酸钙 Chis 专用烧录器操作</h3>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Programmer models, required software and drivers, connection and power settings, ROM writing and verification steps.">：烧录器型号、配套软件与驱动、连接与供电、ROM 写入及校验步骤。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="Chis 专用烧录器与操作界面图片占位" data-en-alt="Placeholder for the Chis-specific programmer and software">
+            <figcaption data-en="Chis-specific programmer · image placeholder">Chis 专用烧录器与操作界面 · 图片占位</figcaption>
+          </figure>
+        </section>
+
+        <section id="saves" aria-labelledby="saves-title">
+          <h2 id="saves-title"><span data-en="Multicart saves">合卡存档操作</span></h2>
+          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Save management entry point, controls, backup and restore steps, import and export, and save handling when switching ROMs.">：存档管理入口、按键说明、备份与恢复步骤、存档导入导出，以及切换 ROM 时的存档处理方式。</span></p></div>
+          <figure>
+            <img src="resources/placeholder.svg" width="1200" height="480" loading="lazy" alt="合卡存档管理界面图片占位" data-en-alt="Placeholder for multicart save management screens">
+            <figcaption data-en="Multicart save management · image placeholder">合卡存档管理界面 · 图片占位</figcaption>
+          </figure>
+        </section>
+      </article>
+    </div>
   </main>
+
+  <footer class="site-footer">
+    <span>Chis Pocket Camera</span>
+  </footer>
+
+  <button class="back-to-top" type="button" aria-label="返回顶部" data-en-aria-label="Back to top" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+  </button>
+
   <script>
     const languageButtons = document.querySelectorAll('[data-language]');
     const translations = [...document.querySelectorAll('[data-en]')].map(element => ({
       element, chinese: element.textContent, english: element.dataset.en
     }));
+    const imageTranslations = [...document.querySelectorAll('[data-en-alt]')].map(element => ({
+      element, chinese: element.alt, english: element.dataset.enAlt
+    }));
+    const labelTranslations = [...document.querySelectorAll('[data-en-aria-label]')].map(element => ({
+      element, chinese: element.getAttribute('aria-label'), english: element.dataset.enAriaLabel
+    }));
     const description = document.querySelector('meta[name="description"]');
-    const intro = document.getElementById('intro');
+    const descriptions = {
+      'zh-CN': description.content,
+      en: 'Chis Pocket Camera build and use guide: PCB assembly, firmware programming, multicart ROM packing, ROM flashing and save management.'
+    };
     const storageKey = 'chis-pocket-camera-language';
 
     function setLanguage(language) {
       const english = language === 'en';
-      document.documentElement.lang = language;
+      document.documentElement.lang = english ? 'en' : 'zh-CN';
+      document.title = english ? 'Chis Pocket Camera · Build & Use Guide' : 'Chis Pocket Camera · 制作与使用指南';
       translations.forEach(({ element, chinese, english: text }) => {
         element.textContent = english ? text : chinese;
       });
-      description.content = intro.textContent;
-      languageButtons.forEach(button => {
-        button.setAttribute('aria-pressed', String(button.dataset.language === language));
+      imageTranslations.forEach(({ element, chinese, english: text }) => {
+        element.alt = english ? text : chinese;
       });
-      try { localStorage.setItem(storageKey, language); } catch {}
+      labelTranslations.forEach(({ element, chinese, english: text }) => {
+        element.setAttribute('aria-label', english ? text : chinese);
+      });
+      description.content = descriptions[english ? 'en' : 'zh-CN'];
+      languageButtons.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.language === document.documentElement.lang));
+      });
+      try { localStorage.setItem(storageKey, document.documentElement.lang); } catch {}
     }
 
     languageButtons.forEach(button => {
@@ -79,6 +258,117 @@
       if (localStorage.getItem(storageKey) === 'en') language = 'en';
     } catch {}
     setLanguage(language);
+
+    const sections = [...document.querySelectorAll('.guide > section, .guide h3[id]')];
+    const contentsLinks = [...document.querySelectorAll('.contents a')];
+    const page = document.querySelector('.page');
+    const contents = document.querySelector('.contents');
+    const contentsToggle = document.querySelector('.contents-toggle');
+    const backdrop = document.querySelector('.contents-backdrop');
+    const backToTop = document.querySelector('.back-to-top');
+    const mobile = window.matchMedia('(max-width: 760px)');
+    const contentsStorageKey = 'chis-pocket-camera-contents';
+    const pageRegions = [document.querySelector('.page-header'), document.querySelector('.guide'), document.querySelector('.site-footer'), document.querySelector('.header-actions'), backToTop];
+    let desktopContentsOpen = true;
+    try { desktopContentsOpen = localStorage.getItem(contentsStorageKey) !== 'closed'; } catch {}
+
+    backToTop.addEventListener('click', () => {
+      contentsToggle.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+
+    function setContentsOpen(open, persist = false) {
+      const drawerOpen = mobile.matches && open;
+      contents.hidden = !open;
+      contentsToggle.setAttribute('aria-expanded', String(open));
+      page.classList.toggle('contents-collapsed', !open);
+      document.body.classList.toggle('contents-open', drawerOpen);
+      backdrop.hidden = !drawerOpen;
+      pageRegions.forEach(region => { region.inert = drawerOpen; });
+      if (persist && !mobile.matches) {
+        desktopContentsOpen = open;
+        try { localStorage.setItem(contentsStorageKey, open ? 'open' : 'closed'); } catch {}
+      }
+      scheduleContentsUpdate();
+    }
+
+    contentsToggle.addEventListener('click', () => {
+      const open = contents.hidden;
+      setContentsOpen(open, true);
+      if (open && mobile.matches) contentsLinks[0].focus();
+    });
+    backdrop.addEventListener('click', () => {
+      setContentsOpen(false);
+      contentsToggle.focus();
+    });
+    document.querySelectorAll('.section-toggle').forEach(button => {
+      button.addEventListener('click', () => {
+        const children = document.getElementById(button.getAttribute('aria-controls'));
+        children.hidden = !children.hidden;
+        button.setAttribute('aria-expanded', String(!children.hidden));
+      });
+    });
+    contentsLinks.forEach(link => {
+      link.addEventListener('click', () => {
+        if (!mobile.matches) return;
+        setContentsOpen(false);
+        const target = document.querySelector(link.hash);
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      });
+    });
+    document.addEventListener('keydown', event => {
+      if (contents.hidden) return;
+      if (event.key === 'Escape') {
+        setContentsOpen(false, true);
+        contentsToggle.focus();
+      }
+      if (event.key !== 'Tab' || !mobile.matches) return;
+      const focusable = [contentsToggle, ...contents.querySelectorAll('a, button')].filter(element => element.getClientRects().length);
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    mobile.addEventListener('change', () => {
+      if (contents.contains(document.activeElement)) contentsToggle.focus();
+      setContentsOpen(mobile.matches ? false : desktopContentsOpen);
+    });
+
+    let contentsUpdatePending = false;
+    function updateContents() {
+      backToTop.hidden = window.scrollY < 300 || !backdrop.hidden;
+      const threshold = document.querySelector('.site-header').getBoundingClientRect().bottom + 40;
+      let current = sections[0];
+      sections.forEach(section => {
+        if (section.getBoundingClientRect().top <= threshold) current = section;
+      });
+      if (Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2) {
+        current = sections[sections.length - 1];
+      }
+      contentsLinks.forEach(link => {
+        if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.contents-group').forEach(group => {
+        group.classList.toggle('contains-current', Boolean(group.querySelector('[aria-current]')));
+      });
+      contentsUpdatePending = false;
+    }
+    function scheduleContentsUpdate() {
+      if (contentsUpdatePending) return;
+      contentsUpdatePending = true;
+      requestAnimationFrame(updateContents);
+    }
+    window.addEventListener('scroll', scheduleContentsUpdate, { passive: true });
+    window.addEventListener('resize', scheduleContentsUpdate);
+    languageButtons.forEach(button => button.addEventListener('click', scheduleContentsUpdate));
+    setContentsOpen(mobile.matches ? false : desktopContentsOpen);
   </script>
 </body>
 </html>
