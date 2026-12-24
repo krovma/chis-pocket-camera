@@ -1,4 +1,9 @@
-# 芝士相机 Chis Pocket Camera
+# Chis Pocket Camera
+
+**[项目介绍](https://krovma.com/chis-pocket-camera/)**
+
+**[Project Guide](https://krovma.com/chis-pocket-camera/)**
+
 本项目旨在实现一个一款不需要从PocketCamera/GameBoy Camera卡带上搬运 MAC-GBD 主控芯片的 GameBoy 可烧录相机卡带。
 既然是衍生自Chis那就叫Chis相机吧 (w
 
