@@ -1,14 +1,27 @@
 # Chis Pocket Camera
 
-制作与使用指南
+DIY制作手册
 
 ## 项目简介
 
-Chis Pocket Camera 是一款使用 AG32 实现的 Game Boy 可烧录相机卡带。它使用原版卡带的 M64282FP 摄像头模组，无需拆焊原版 MAC-GBD 主控芯片。
+Chis Pocket Camera 是一张原版ポケットカメラ（Game Boy Camera）的烧录版卡带，实现了以下功能
 
-- 使用 AG32VF303VCT6 实现卡带逻辑与相机控制。
-- 使用 8 MiB NOR Flash 存放 ROM 数据。
-- 使用 FRAM 保存存档，无需电池。
+- ✅在AG32VF303上从零实现了MAC-GBD的功能，响应与原版十分接近。
+    无损改装原版卡带，不需要拆焊
+- ✅可以烧录为合卡或单卡，支持运行自制相机ROM
+>    合卡只建议使用本项目的菜单，用作纯相机合卡+存档管理
+>    NOR Slot |	NOR Addr Range	| Content
+>    ------|-------------------|-----
+>    0	| 000000-0FFFFF	| 菜单 ROM
+>    1	| 100000-1FFFFF	| SRAM 备份, 可保存8份128KB存档
+>    2	| 200000-2FFFFF	| Photo!
+>    3	| 300000-3FFFFF	| ポケットカメラ(日版或汉化版)
+>    4	| 400000-4FFFFF	| Game Boy Camera rev US/EU
+>    5	| 500000-5FFFFF	| Game Boy Camera rev Gold
+>    6	| 600000-6FFFFF	| Hello Kitty Pocket Camera
+>    7	| 700000-7FFFFF	| デバガメテスター, SECOND IMPACT
+- ✅使用 FRAM 保存存档，无需电池。
+- ✅支持FlashGBX的Live View（超频模式暂未支持）
 
 [项目仓库 ↗](https://github.com/krovma/chis-pocket-camera)
 
@@ -25,20 +38,14 @@ Chis Pocket Camera 是一款使用 AG32 实现的 Game Boy 可烧录相机卡带
 | 项目 | 参数 |
 | --- | --- |
 | 层数 | 4 层 |
-| 叠层 | `JLC04081H-3313` |
+| 叠层/阻抗 | 不关键，`JLC04081H-7628`和`JLC04081H-3313`均使用过 |
 | 板厚 | 0.8 mm |
-| 表面处理 | 沉金 |
-
-> **待补充**：下单截图及其余工艺参数。
+| 铜厚 | 外层1oz/内层0.5oz（默认） |
+| 焊盘喷镀 | 沉金，建议2u更耐用 |
+| 用户编号 | 二维码，板上已经预留6*6mm白色方块 |
+其他的看心情
 
 ### BOM 详情与器件说明
-
-| 器件 | 型号 | 说明 |
-| --- | --- | --- |
-| 主控 | `AG32VF303VCT6` | 卡带逻辑与相机控制 |
-| NOR Flash | `MX29GL640EBTI` | 8 MiB ROM 存储 |
-| 存档存储器 | `FM28V100` | FRAM，无需电池 |
-| 摄像头模组 | `M64282FP` | 来自原版 Pocket Camera / Game Boy Camera |
 
 > **待补充**：完整 BOM、位号、数量、封装、采购编号及替代料注释。
 

@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Chis Pocket Camera 制作与使用指南：PCB 与焊接、固件烧录、合卡 ROM 打包、ROM 烧录与存档操作。">
+  <meta name="description" content="Chis Pocket Camera DIY制作手册">
   <meta name="theme-color" content="#263045">
-  <title>Chis Pocket Camera · 制作与使用指南</title>
+  <title>Chis Pocket Camera · DIY制作手册</title>
   <link rel="stylesheet" href="style.css">
+  <!-- Cloudflare Web Analytics -->
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "9242140458ed45ab8c325d6e8e865c1b"}'></script>
+  <!-- End Cloudflare Web Analytics -->
 </head>
 <body>
   <a class="skip-link" href="#guide" data-en="Skip to the guide">跳转到正文</a>
@@ -29,7 +32,7 @@
 
   <main id="top" class="page">
     <header class="page-header">
-      <p class="eyebrow" data-en="BUILD &amp; USE GUIDE">制作与使用指南</p>
+      <p class="eyebrow" data-en="DIY BUILD GUIDE">DIY制作手册</p>
       <h1 lang="en">Chis Pocket Camera</h1>
     </header>
 
@@ -80,11 +83,30 @@
       <article id="guide" class="guide" tabindex="-1">
         <section id="overview" aria-labelledby="overview-title">
           <h2 id="overview-title"><span data-en="Overview">项目简介</span></h2>
-          <p data-en="Chis Pocket Camera is an AG32-based flashable Game Boy Camera cartridge. It uses an M64282FP camera module from an original cartridge, without requiring the original MAC-GBD controller to be desoldered.">Chis Pocket Camera 是一款使用 AG32 实现的 Game Boy 可烧录相机卡带。它使用原版卡带的 M64282FP 摄像头模组，无需拆焊原版 MAC-GBD 主控芯片。</p>
-          <ul>
-            <li data-en="The AG32VF303VCT6 handles cartridge logic and camera control.">使用 AG32VF303VCT6 实现卡带逻辑与相机控制。</li>
-            <li data-en="An 8 MiB NOR flash stores ROM data.">使用 8 MiB NOR Flash 存放 ROM 数据。</li>
-            <li data-en="FRAM retains save data without a battery.">使用 FRAM 保存存档，无需电池。</li>
+          <p data-en="Chis Pocket Camera is a flashable cartridge based on the original ポケットカメラ (Game Boy Camera), with the following features.">Chis Pocket Camera 是一张原版ポケットカメラ（Game Boy Camera）的烧录版卡带，实现了以下功能</p>
+          <ul class="feature-list">
+            <li><span class="feature-mark" aria-hidden="true">✅</span><span><span data-en="The MAC-GBD functions are implemented from scratch on the AG32VF303, with a response close to the original.">在AG32VF303上从零实现了MAC-GBD的功能，响应与原版十分接近。</span><br><span data-en="The original cartridge can be upgraded without soldering.">无损改装原版卡带，不需要拆焊</span></span></li>
+            <li><span class="feature-mark" aria-hidden="true">✅</span><span data-en="It can be programmed as a multicart or a single-ROM cartridge and supports homebrew camera ROMs.">可以烧录为合卡或单卡，支持运行自制相机ROM</span></li>
+          </ul>
+          <div class="slot-note" data-en="For multicart use, the project menu is recommended for a camera-only multicart and save management.">合卡只建议使用本项目的菜单，用作纯相机合卡+存档管理</div>
+          <div class="table-scroll slot-map-scroll" role="region" aria-label="合卡 ROM 分区" data-en-aria-label="Multicart ROM layout" tabindex="0">
+            <table class="slot-map">
+              <thead><tr><th scope="col">NOR Slot</th><th scope="col">NOR Addr Range</th><th scope="col">Content</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">0</th><td>000000-0FFFFF</td><td data-en="Menu ROM">菜单 ROM</td></tr>
+                <tr><th scope="row">1</th><td>100000-1FFFFF</td><td data-en="SRAM backup, stores 8 saves of 128 KB each">SRAM 备份, 可保存8份128KB存档</td></tr>
+                <tr><th scope="row">2</th><td>200000-2FFFFF</td><td>Photo!</td></tr>
+                <tr><th scope="row">3</th><td>300000-3FFFFF</td><td data-en="ポケットカメラ (Japanese or Chinese-translated version)">ポケットカメラ(日版或汉化版)</td></tr>
+                <tr><th scope="row">4</th><td>400000-4FFFFF</td><td>Game Boy Camera rev US/EU</td></tr>
+                <tr><th scope="row">5</th><td>500000-5FFFFF</td><td>Game Boy Camera rev Gold</td></tr>
+                <tr><th scope="row">6</th><td>600000-6FFFFF</td><td>Hello Kitty Pocket Camera</td></tr>
+                <tr><th scope="row">7</th><td>700000-7FFFFF</td><td data-en="デバガメテスター, SECOND IMPACT">デバガメテスター, SECOND IMPACT</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="feature-list">
+            <li><span class="feature-mark" aria-hidden="true">✅</span><span data-en="FRAM saves data without a battery.">使用 FRAM 保存存档，无需电池。</span></li>
+            <li><span class="feature-mark" aria-hidden="true">✅</span><span data-en="FlashGBX Live View is supported (overclock mode is not yet supported).">支持FlashGBX的Live View（超频模式暂未支持）</span></li>
           </ul>
           <p class="resource-links"><a href="https://github.com/krovma/chis-pocket-camera" data-en="Project repository ↗">项目仓库 ↗</a></p>
           <figure>
@@ -103,26 +125,17 @@
               <thead><tr><th scope="col" data-en="Setting">项目</th><th scope="col" data-en="Value">参数</th></tr></thead>
               <tbody>
                 <tr><th scope="row" data-en="Layers">层数</th><td data-en="4 layers">4 层</td></tr>
-                <tr><th scope="row" data-en="Stackup">叠层</th><td><code>JLC04081H-3313</code></td></tr>
+                <tr><th scope="row" data-en="Stackup / impedance">叠层/阻抗</th><td><span data-en="Not critical; both ">不关键，</span><code>JLC04081H-7628</code><span data-en=" and ">和</span><code>JLC04081H-3313</code><span data-en=" have been used.">均使用过</span></td></tr>
                 <tr><th scope="row" data-en="Board thickness">板厚</th><td>0.8 mm</td></tr>
-                <tr><th scope="row" data-en="Surface finish">表面处理</th><td data-en="ENIG">沉金</td></tr>
+                <tr><th scope="row" data-en="Copper thickness">铜厚</th><td data-en="Outer: 1 oz / inner: 0.5 oz (default)">外层1oz/内层0.5oz（默认）</td></tr>
+                <tr><th scope="row" data-en="Pad finish">焊盘喷镀</th><td data-en="ENIG; 2u is recommended for durability.">沉金，建议2u更耐用</td></tr>
+                <tr><th scope="row" data-en="User identifier">用户编号</th><td data-en="QR code; a 6 × 6 mm white square is reserved on the board.">二维码，板上已经预留6*6mm白色方块</td></tr>
               </tbody>
             </table>
           </div>
-          <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Order screenshots and the remaining manufacturing settings.">：下单截图及其余工艺参数。</span></p></div>
+          <p class="order-note" data-en="Choose the remaining options as you prefer.">其他的看心情</p>
 
           <h3 id="bom" data-en="BOM &amp; component notes">BOM 详情与器件说明</h3>
-          <div class="table-scroll" role="region" aria-labelledby="bom" tabindex="0">
-            <table>
-              <thead><tr><th scope="col" data-en="Component">器件</th><th scope="col" data-en="Model">型号</th><th scope="col" data-en="Notes">说明</th></tr></thead>
-              <tbody>
-                <tr><th scope="row" data-en="Controller">主控</th><td><code>AG32VF303VCT6</code></td><td data-en="Cartridge logic and camera control">卡带逻辑与相机控制</td></tr>
-                <tr><th scope="row">NOR Flash</th><td><code>MX29GL640EBTI</code></td><td data-en="8 MiB ROM storage">8 MiB ROM 存储</td></tr>
-                <tr><th scope="row" data-en="Save memory">存档存储器</th><td><code>FM28V100</code></td><td data-en="FRAM; no battery required">FRAM，无需电池</td></tr>
-                <tr><th scope="row" data-en="Camera module">摄像头模组</th><td><code>M64282FP</code></td><td data-en="From an original Pocket Camera / Game Boy Camera">来自原版 Pocket Camera / Game Boy Camera</td></tr>
-              </tbody>
-            </table>
-          </div>
           <div class="placeholder-note"><p><strong data-en="To be added">待补充</strong><span data-en=": Complete BOM, reference designators, quantities, packages, sourcing codes and substitution notes.">：完整 BOM、位号、数量、封装、采购编号及替代料注释。</span></p></div>
 
           <h3 id="assembly" data-en="Assembly guide">焊接指南</h3>
@@ -226,14 +239,14 @@
     const description = document.querySelector('meta[name="description"]');
     const descriptions = {
       'zh-CN': description.content,
-      en: 'Chis Pocket Camera build and use guide: PCB assembly, firmware programming, multicart ROM packing, ROM flashing and save management.'
+      en: 'Chis Pocket Camera DIY Build Guide'
     };
     const storageKey = 'chis-pocket-camera-language';
 
     function setLanguage(language) {
       const english = language === 'en';
       document.documentElement.lang = english ? 'en' : 'zh-CN';
-      document.title = english ? 'Chis Pocket Camera · Build & Use Guide' : 'Chis Pocket Camera · 制作与使用指南';
+      document.title = english ? 'Chis Pocket Camera · DIY Build Guide' : 'Chis Pocket Camera · DIY制作手册';
       translations.forEach(({ element, chinese, english: text }) => {
         element.textContent = english ? text : chinese;
       });

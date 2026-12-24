@@ -4,15 +4,15 @@
   background: var(--background);
   line-height: 1.75;
   color-scheme: light;
-  --background: #f7f9f1;
+  --background: #ffffff;
   --text: #3d4451;
   --heading: #30394b;
   --muted: #597373;
   --accent: #426c6c;
   --accent-hover: #343f56;
   --accent-soft: #edefe6;
-  --line: #d4dacd;
-  --surface: #f2f4ec;
+  --line: #dfe4df;
+  --surface: #ffffff;
   --sage: #aebc9f;
   --selection-background: #dee4d7;
   --selection-text: #3b5e5e;
@@ -85,6 +85,14 @@ p { margin: 0 0 20px; }
 .guide ul, .guide ol { margin: 20px 0 24px; padding-left: 26px; }
 .guide li + li { margin-top: 8px; }
 .guide li::marker { color: var(--accent); }
+.feature-list { padding-left: 0 !important; list-style: none; }
+.feature-list > li { display: flex; align-items: baseline; gap: 8px; }
+.feature-mark { flex: 0 0 auto; }
+.slot-note { margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--accent); color: var(--heading); background: var(--accent-soft); font-size: 14px; line-height: 1.7; }
+.slot-map-scroll { margin: 12px 0 4px; }
+.slot-map { min-width: 620px; }
+.slot-map th, .slot-map td { padding: 8px 12px; }
+.order-note { margin: 12px 0 24px; color: var(--muted); font-size: 14px; }
 .guide a { border-bottom: 1px solid var(--sage); font-weight: 500; }
 .guide a:hover { border-bottom-color: var(--accent); }
 .resource-links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 24px; font-size: 14px; }
