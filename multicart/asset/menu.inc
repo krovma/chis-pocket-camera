@@ -1,0 +1,80 @@
+DEF MAIN EQU 1
+SECTION "Art1", ROMX[$4000], BANK[1]
+    INCBIN "asset/menu.bin", 0, 5504
+DEF MANAGER EQU 32
+SECTION "Art32", ROMX[$4000], BANK[32]
+    INCBIN "asset/menu.bin", 5504, 13952
+DEF CHOOSE EQU 33
+SECTION "Art33", ROMX[$4000], BANK[33]
+    INCBIN "asset/menu.bin", 19456, 13952
+DEF BACKUP EQU 4
+SECTION "Art4", ROMX[$4000], BANK[4]
+    INCBIN "asset/menu.bin", 33408, 6976
+SECTION "Art5", ROMX[$4000], BANK[5]
+    INCBIN "asset/menu.bin", 40384, 6976
+DEF RECOVER EQU 6
+SECTION "Art6", ROMX[$4000], BANK[6]
+    INCBIN "asset/menu.bin", 47360, 6976
+SECTION "Art7", ROMX[$4000], BANK[7]
+    INCBIN "asset/menu.bin", 54336, 6976
+SECTION "Art8", ROMX[$4000], BANK[8]
+    INCBIN "asset/menu.bin", 61312, 6976
+SECTION "Art9", ROMX[$4000], BANK[9]
+    INCBIN "asset/menu.bin", 68288, 6976
+SECTION "Art10", ROMX[$4000], BANK[10]
+    INCBIN "asset/menu.bin", 75264, 6976
+SECTION "Art11", ROMX[$4000], BANK[11]
+    INCBIN "asset/menu.bin", 82240, 6976
+SECTION "Art12", ROMX[$4000], BANK[12]
+    INCBIN "asset/menu.bin", 89216, 6976
+SECTION "Art13", ROMX[$4000], BANK[13]
+    INCBIN "asset/menu.bin", 96192, 6976
+SECTION "Art14", ROMX[$4000], BANK[14]
+    INCBIN "asset/menu.bin", 103168, 6976
+SECTION "Art15", ROMX[$4000], BANK[15]
+    INCBIN "asset/menu.bin", 110144, 6976
+SECTION "Art16", ROMX[$4000], BANK[16]
+    INCBIN "asset/menu.bin", 117120, 6976
+SECTION "Art17", ROMX[$4000], BANK[17]
+    INCBIN "asset/menu.bin", 124096, 6976
+SECTION "Art18", ROMX[$4000], BANK[18]
+    INCBIN "asset/menu.bin", 131072, 6976
+SECTION "Art19", ROMX[$4000], BANK[19]
+    INCBIN "asset/menu.bin", 138048, 6976
+SECTION "Art20", ROMX[$4000], BANK[20]
+    INCBIN "asset/menu.bin", 145024, 6976
+SECTION "Art21", ROMX[$4000], BANK[21]
+    INCBIN "asset/menu.bin", 152000, 6976
+DEF BUSY EQU 22
+SECTION "Art22", ROMX[$4000], BANK[22]
+    INCBIN "asset/menu.bin", 158976, 5896
+DEF RESULT EQU 2
+SECTION "Art2", ROMX[$4000], BANK[2]
+    INCBIN "asset/menu.bin", 164872, 5536
+SECTION "Art3", ROMX[$4000], BANK[3]
+    INCBIN "asset/menu.bin", 170408, 5176
+SECTION "Art23", ROMX[$4000], BANK[23]
+    INCBIN "asset/menu.bin", 175584, 5176
+DEF RESUME EQU 24
+SECTION "Art24", ROMX[$4000], BANK[24]
+    INCBIN "asset/menu.bin", 180760, 6976
+SECTION "Art25", ROMX[$4000], BANK[25]
+    INCBIN "asset/menu.bin", 187736, 6976
+SECTION "Art26", ROMX[$4000], BANK[26]
+    INCBIN "asset/menu.bin", 194712, 6976
+SECTION "Art27", ROMX[$4000], BANK[27]
+    INCBIN "asset/menu.bin", 201688, 6976
+SECTION "Art28", ROMX[$4000], BANK[28]
+    INCBIN "asset/menu.bin", 208664, 6976
+SECTION "Art29", ROMX[$4000], BANK[29]
+    INCBIN "asset/menu.bin", 215640, 6976
+SECTION "Art30", ROMX[$4000], BANK[30]
+    INCBIN "asset/menu.bin", 222616, 6976
+SECTION "Art31", ROMX[$4000], BANK[31]
+    INCBIN "asset/menu.bin", 229592, 6976
+DEF SKIP EQU 34
+SECTION "Art34", ROMX[$4000], BANK[34]
+    INCBIN "asset/menu.bin", 236568, 6976
+DEF RETRY EQU 35
+SECTION "Art35", ROMX[$4000], BANK[35]
+    INCBIN "asset/menu.bin", 243544, 6976

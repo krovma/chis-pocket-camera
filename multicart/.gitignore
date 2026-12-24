@@ -1,0 +1,13 @@
+/build/
+*.gbc
+*.gb
+!menu.gb
+*.sav
+*.bin
+*.zip
+__pycache__/
+*.exe
+!rgbds/*.exe
+!rgbds/*.dll
+ROMS/
+tests/
