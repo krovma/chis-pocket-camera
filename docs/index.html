@@ -543,7 +543,6 @@
       languageButtons.forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.language === document.documentElement.lang));
       });
-      try { localStorage.setItem(storageKey, document.documentElement.lang); } catch {}
     }
 
     languageButtons.forEach(button => {
@@ -551,17 +550,23 @@
         // Retain the reader’s position as paragraphs above change height.
         const anchor = activeSection || sections[0];
         const top = anchor.getBoundingClientRect().top;
-        setLanguage(button.dataset.language);
+        const language = button.dataset.language;
+        setLanguage(language);
+        try { localStorage.setItem(storageKey, language); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set('lang', language === 'en' ? 'en' : 'zh');
+        history.replaceState(history.state, '', url);
         if (window.scrollY > 0) {
           window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
         }
         scheduleContentsUpdate();
       });
     });
-    let language = 'zh-CN';
-    try {
-      if (localStorage.getItem(storageKey) === 'en') language = 'en';
-    } catch {}
+
+    let language = new URLSearchParams(location.search).get('lang')?.toLowerCase();
+    if (!['en', 'zh', 'zh-cn'].includes(language)) {
+      try { language = localStorage.getItem(storageKey); } catch {}
+    }
     setLanguage(language);
 
     const sections = [...document.querySelectorAll('.guide > section, .guide h3[id]')];
