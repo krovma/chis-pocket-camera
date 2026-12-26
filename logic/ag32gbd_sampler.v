@@ -25,28 +25,44 @@ wire [11:0] adc_db;
 wire adc_eoc;
 (* preserve, noprune *) reg [11:0] AdcOutput;
 
-// GRAD3856: x is the full 12-bit ADC code (nominal 3.3 V range).
-// y = 5*x/8 + 428    for 0 <= x < 3856
-// y = 2*x - 4874     for 3856 <= x < 4095
-// y = 4095           for x == 4095 (full-scale white)
-// Both segments meet at y = 2838. Compare q = 8*y with 8*(16*T)
-// to preserve the fractional bits up to the final 2-bit quantization.
+// R8 = 470 ohm, HIGHLIGHT_COMPRESS. For 12-bit ADC x (3.3 V), the Q3 base b is linear
+// between (0,9472), (3072,21760), (3328,24576), (3712,27648), then +14/code up to 32760.
+// q = b up to P = 172*128; above P, q = P + floor((94*(b-P) + 50)/100).
+// Only floor(q/128) reaches the 8-bit matrix. The fixed-point slopes and
+// intercepts below preserve every code transition without a divider.
+// S_OUTPUT computes the lines in parallel. On the next edge, regSampleDone
+// latches the shade and starts the existing SampleDone pulse.
+reg [7:0] LowCode;
+reg [20:0] MidQ13;
+reg [19:0] UpperQ12, HighlightQ12;
+reg BelowMid, BelowUpper, BelowHighlight, BelowClip;
+
+always @(posedge sys_clock) begin
+    LowCode      <= 8'd74 + AdcOutput[11:5];
+    // In each active segment the omitted high bits are constant. Fold the
+    // offsets into the intercepts so only the varying bits enter the multipliers.
+    MidQ13       <= {8'd170, 13'd1120}                      + 10'd661 * AdcOutput[7:0];
+    UpperQ12     <= ({8'd190, 12'd3200} - 20'd241*20'd256) +  8'd241 * AdcOutput[9:0];
+    HighlightQ12 <= ({8'd213, 12'd1520} - 20'd421*20'd128) +  9'd421 * AdcOutput[8:0];
+
+    BelowMid       <= AdcOutput < 12'd3084; // First code above 170
+    BelowUpper     <= AdcOutput < 12'd3328;
+    BelowHighlight <= AdcOutput < 12'd3712;
+    BelowClip      <= AdcOutput < 12'd4069; // First code at 250
+end
+
+wire [7:0] AdjustedADC = BelowMid       ? LowCode :
+                         BelowUpper     ? MidQ13[20:13] :
+                         BelowHighlight ? UpperQ12[19:12] :
+                         BelowClip      ? HighlightQ12[19:12] : 8'd250;
+
 function [1:0] Quantize;
-    input [11:0] raw;
-    input [7:0] lo, mid, hi;
-    reg [14:0] q;
+    input [7:0] code, lo, mid, hi;
     begin
-        if (&raw)
-            q = 15'd32760;
-        else if (raw < 12'd3856)
-            q = {1'b0, raw, 2'b0} + {3'b0, raw} + 15'd3424;
-        else
-            // Here x = 3840 + raw[7:0], so q = 22448 + 16*raw[7:0].
-            q = {3'b0, raw[7:0], 4'b0} + 15'd22448;
-        if      (q < {lo, 7'b0})  Quantize = 2'b11;
-        else if (q < {mid, 7'b0}) Quantize = 2'b10;
-        else if (q < {hi, 7'b0})  Quantize = 2'b01;
-        else                      Quantize = 2'b00;
+        if      (code < lo)  Quantize = 2'b11;
+        else if (code < mid) Quantize = 2'b10;
+        else if (code < hi)  Quantize = 2'b01;
+        else                 Quantize = 2'b00;
     end
 endfunction
 
@@ -129,6 +145,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
             //RequestReadReg <= 1'b0;
             //adc_en <= 1'b0;
             if (regSampleDone) begin
+                SampledValue <= Quantize(AdjustedADC, RegLow, RegMid, RegHigh);
                 regSampleDone <= 0;
             end
             if (!Last_SampledStart[1] && Last_SampledStart[0] && !ReadyToTransit) begin
@@ -198,7 +215,6 @@ always @(negedge sys_resetn or posedge sys_clock) begin
             end
         end
         S_OUTPUT: begin
-            SampledValue <= Quantize(AdcOutput, RegLow, RegMid, RegHigh);
             regSampleDone <= 1'b1;
             ReadyToTransit <= 0;
             ReadyToTransit2 <= 0;
