@@ -42,6 +42,7 @@
           <p id="contents-title" class="contents-title" data-en="ON THIS PAGE">本页目录</p>
           <ol class="contents-list">
             <li><a href="#overview" aria-current="location" data-en="Overview">项目简介</a></li>
+            <li hidden><a href="#demo">功能展示</a></li>
             <li class="contents-group">
               <div class="contents-item">
                 <a href="#pcb" data-en="PCB, BOM &amp; assembly">PCB、BOM 与焊接</a>
@@ -132,6 +133,14 @@
               <figcaption data-en="Assembled cartridge">成品卡带实拍</figcaption>
             </figure>
           </div>
+        </section>
+
+        <section id="demo" aria-labelledby="demo-title" hidden>
+          <h2 id="demo-title">功能展示</h2>
+          <template>
+            <iframe title="Chis Pocket Camera 功能展示" loading="lazy" scrolling="no" allowfullscreen
+              src="https://player.bilibili.com/player.html?bvid=BV1AXUnzMEPg&amp;page=1&amp;autoplay=0"></iframe>
+          </template>
         </section>
 
         <section id="pcb" aria-labelledby="pcb-title">
@@ -528,10 +537,16 @@
       en: 'Chis Pocket Camera DIY Build Guide'
     };
     const storageKey = 'chis-pocket-camera-language';
+    const demo = document.getElementById('demo');
+    const demoNavItem = document.querySelector('.contents a[href="#demo"]').parentElement;
+    const demoPlayer = demo.querySelector('template').content.querySelector('iframe');
 
     function setLanguage(language) {
       const english = language === 'en';
       document.documentElement.lang = english ? 'en' : 'zh-CN';
+      demo.hidden = demoNavItem.hidden = english;
+      if (english) demoPlayer.remove();
+      else if (!demoPlayer.isConnected) demo.append(demoPlayer);
       translations.forEach(({ element, chinese, english: text }) => {
         element.textContent = english ? text : chinese;
       });
@@ -555,8 +570,11 @@
         try { localStorage.setItem(storageKey, language); } catch {}
         const url = new URL(location.href);
         url.searchParams.set('lang', language === 'en' ? 'en' : 'zh');
+        if (demo.hidden && url.hash === '#demo') url.hash = '#overview';
         history.replaceState(history.state, '', url);
-        if (window.scrollY > 0) {
+        if (anchor.hidden) {
+          sections[0].scrollIntoView({ behavior: 'instant' });
+        } else if (window.scrollY > 0) {
           window.scrollBy({ top: anchor.getBoundingClientRect().top - top, behavior: 'instant' });
         }
         scheduleContentsUpdate();
@@ -656,7 +674,7 @@
       const threshold = document.querySelector('.site-header').getBoundingClientRect().bottom + 40;
       let current = sections[0];
       sections.forEach(section => {
-        if (section.getBoundingClientRect().top <= threshold) current = section;
+        if (!section.hidden && section.getBoundingClientRect().top <= threshold) current = section;
       });
       if (Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 2) {
         current = sections[sections.length - 1];

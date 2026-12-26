@@ -91,6 +91,7 @@ p { margin: 0 0 20px; }
 .guide .feature-list { margin: 14px 0; padding-left: 26px; }
 .feature-list li::marker { content: "✅  "; font-size: .9em; }
 .overview-intro figure { margin: 0; }
+#demo iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 4px; }
 .slot-note { margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--accent); color: var(--heading); background: var(--accent-soft); font-size: 14px; line-height: 1.7; }
 .slot-map th:first-child { white-space: nowrap; }
 .slot-map td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -203,7 +204,7 @@ body.contents-open .back-to-top { display: none; }
 }
 
 @media print {
-  .site-header, .contents, .contents-backdrop, .site-footer, .skip-link, .back-to-top { display: none !important; }
+  .site-header, .contents, .contents-backdrop, .site-footer, .skip-link, .back-to-top, #demo { display: none !important; }
   body.contents-open { overflow: visible; }
   .page, .page.contents-collapsed { display: block; max-width: none; padding: 0; }
   .page-header { padding-top: 0; }
