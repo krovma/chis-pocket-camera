@@ -1,6 +1,7 @@
 """Offline only: run with portable Python; arguments: FlashGBX-5.2.1 folder [8 MiB ROM]."""
 import os
 from pathlib import Path
+from random import Random
 import struct
 import sys
 from tempfile import TemporaryDirectory
@@ -141,7 +142,7 @@ class Peer:
         if addr==0x4000:
             if self.power_control: assert self.d.FW_VAR['AUTO_POWEROFF_ENABLED']==0
             self.port_bytes.append(value)
-            if self.port_bytes.endswith(EXIT):
+            if not self.old and self.port_bytes.endswith(EXIT):
                 self.session=False; self.bank=1
             if self.port_bytes.endswith(ENTER):
                 assert self.port_bytes.endswith(EXIT+ENTER)
@@ -449,6 +450,63 @@ def check_nor_probe(image):
     print('PASS: GBFlash byte/2 KiB ID probe, other readers batch/4 B, rejected ID/I/O faults before erase')
 
 
+def check_random_headers(cases):
+    args=dict(limitVoltage=False,checkSaveType=True)
+    rng=Random(0xCA05)
+    for i,case in enumerate(cases):
+        raw=bytearray(rng.randbytes(0x180))
+        if i==0: raw[0x147:0x14a]=b'\x00\xe0\x80'  # GBFlash log: not FC or erased
+        assert raw[0x147]!=0xfc and chis_cam.RomFileDMG.GetParser(raw).CalcChecksumHeader()!=raw[0x14d]
+        p=Peer(*case); p.rom[:len(raw)]=raw
+        p.d.INFO.update(logo_correct=True,header_checksum_correct=True)  # stale previous cart
+        with patch.object(p.d,'_DetectCartridge_Worker',return_value='generic') as host:
+            assert p.transfer(5,args) and not host.called, (case,p.probes,p.events)
+        info=p.d.INFO
+        assert info['detect_cart'][6]==p.key and info['detect_cart'][10]==FULL
+        assert info['detect_cart'][0]['raw']==raw and not info['logo_correct']
+        assert info['flash_diagnostics']['reads'][1]['data']==CHIP and p.probes==[511,0]
+        assert not p.erase and not p.programmed and not p.session and not p.ident
+        check_platform(p)
+    print('PASS: stable random NOR headers, verified BANK + ID on',len(cases),'reader configurations')
+
+    # Keep plausible ROMs, disconnected buses and unsupported readers on stock detection.
+    valid=raw.copy(); chis_cam.RomFileDMG.GetParser(valid).CalcChecksumHeader(fix=True)
+    gb=cases[0]
+    for case,data,probes in [(gb,valid,[]),(gb,bytes(0x180),[]),(gb,raw,[511]),
+                             ((hw_GBFlash.GbxDevice,13,11),raw,[]),((hw_GameBub.GbxDevice,1),raw,[])]:
+        p=Peer(*case); p.old=True; p.rom[:len(data)]=data
+        with patch.object(p.d,'_DetectCartridge_Worker',return_value='generic') as host:
+            assert p.transfer(5,args) and host.call_count==1 and p.d.INFO['detect_cart']=='generic'
+        assert p.probes==probes and p.bank==1 and not p.flash and not p.session
+        if not probes: assert not p.port_bytes
+
+    changed=raw.copy(); changed[0x104]^=1
+    for reads in ([raw[:-1]], [raw,raw[:-1]], [raw,changed], [raw,OSError('link lost')]):
+        p=Peer(*gb); p.rom[:len(raw)]=raw
+        with patch.object(p.d,'ReadROMHeader',side_effect=reads), \
+                patch.object(p.d,'_DetectCartridge_Worker',return_value='generic') as host:
+            assert not p.transfer(5,args) and not host.called and not p.d.INFO['detect_cart']
+        assert not p.port_bytes and not p.flash
+    p=Peer(*gb); p.rom[:len(raw)]=raw
+    read=p.read_bus
+    def missing_second_bank(addr,n):
+        data=read(addr,n)
+        return b'\xff\xff' if addr==0xa000 and p.bank==0 else data
+    with patch.object(p,'read_bus',missing_second_bank), \
+            patch.object(p.d,'_DetectCartridge_Worker',return_value='generic') as host:
+        assert not p.transfer(5,args) and not host.called and not p.d.INFO['detect_cart']
+    assert p.probes==[511,0] and not p.flash and not p.session
+    for fault in ('bad_high','cancel','wrong_id'):
+        p=Peer(*gb); p.rom[:len(raw)]=raw
+        if fault=='wrong_id': p.chip=b'\xff'*4
+        else: setattr(p,fault,True)
+        with patch.object(p.d,'_DetectCartridge_Worker',return_value='generic') as host:
+            assert not p.transfer(5,args) and not host.called and not p.d.INFO['detect_cart']
+        assert not p.erase and not p.programmed and not p.session
+        if fault!='wrong_id': assert not p.flash
+    print('PASS: stock fallback, unstable/short reads, I/O error, partial signature, cancel and wrong ID')
+
+
 def main(path):
     print('Testing',chis_cam.__file__,chis_cam.PLUGIN_VERSION,'config',config)
     synthetic=bytearray().join(struct.pack('<H',i)*8192 for i in range(512))
@@ -468,6 +526,7 @@ def main(path):
                       (native.GBFlashDevice,13), (native.GBxCartRWDevice,4,1,False,'L',''),
                       (native.GBxCartRWDevice,6), (native.GBFlashDevice,12,16,False),
                       (native.GBFlashDevice,12,16,True)])
+    check_random_headers(cases)
     for case in cases: exercise(case,synthetic,path)
     if len(sys.argv)>2:
         image=bytearray(Path(sys.argv[2]).read_bytes()); assert len(image)==FULL

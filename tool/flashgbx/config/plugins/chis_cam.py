@@ -11,7 +11,7 @@ from FlashGBX.app import AppInfo
 
 PLUGIN_NAME = "CHIS-CAM 8 MiB"
 PLUGIN_DESCRIPTION = "Identify, back up and program CHIS-CAM with verified 9-bit banking."
-PLUGIN_VERSION = "3.0.2"
+PLUGIN_VERSION = "3.0.3"
 SIZE = 0x800000
 TITLE = b"CHIS MULTI CAM"
 _MISSING = object()
@@ -246,16 +246,23 @@ def _identify(device, profile):
     return baseline, chip
 
 
-@contextmanager
-def _session(device, profile, *, program=False):
-    enter, leave = _protocol(profile)
+def _reader_error(device):
     fw = device.FW
     legacy = (device.DEVICE_NAME == 'GBxCart RW' and fw.get('pcb_ver') == 4 and
               fw.get('cfw_id') == 'L' and fw.get('fw_ver') == 1)
     if fw['fw_ver'] < 12 and not legacy:
-        raise SessionError('Unsupported reader firmware.')
+        return 'Unsupported reader firmware.'
     if not (_beggar(device) or device.CanSetVoltageByCode() or device.CanSetVoltageBySwitch()):
-        raise SessionError('DMG mode must support 3.3 V.')
+        return 'DMG mode must support 3.3 V.'
+
+
+@contextmanager
+def _session(device, profile, *, program=False):
+    enter, leave = _protocol(profile)
+    error = _reader_error(device)
+    if error:
+        raise SessionError(error)
+    fw = device.FW
     power = device.CanPowerCycleCart()
     progress = device.SetProgress
     terminal = None
@@ -310,6 +317,10 @@ def _session(device, profile, *, program=False):
                         device.INFO['mapper_raw'] = mapper
                     if nor_idle:
                         _leave(device, leave, unrecognized=unrecognized)
+                        if unrecognized:
+                            # A non-CHIS mapper ignores EXIT, and some native
+                            # readers have no MBC reset before stock detection.
+                            _send(device, [(0x3000, 0), (0x2100, 1)])
                         if device.DEVICE_NAME == 'GBFlash' and not (device.CANCEL or device.ERROR):
                             _gbflash_dmg(device, 'exit')
         finally:
@@ -334,13 +345,35 @@ def _abort(device, error):
     return False
 
 
+def _read_header(device):
+    raw = device.ReadROMHeader()
+    if device.CANCEL:
+        raise InterruptedError()
+    if device.ERROR or not isinstance(raw, (bytes, bytearray)) or len(raw) != 0x180:
+        raise SessionError(_text('Incomplete ROM header.', 'ROM 头读取不完整。'))
+    return bytearray(raw)
+
+
+def _probe_candidate(device, raw):
+    if raw[0x147] == 0xFC or raw[0x134:0x150] == b'\xff' * 28:
+        return True
+    # Unprogrammed NOR need not read FF. Never rely on cached INFO from a
+    # previous cart, and leave plausible games and all-zero buses to the host.
+    header = RomFileDMG.GetParser(raw).GetHeader()
+    if (header['empty_nocart'] or header['logo_correct'] or header['header_checksum_correct']
+            or _reader_error(device)):
+        return False
+    if _read_header(device) != raw:
+        raise SessionError(_text('Unstable ROM header.', 'ROM 头读取不稳定。'))
+    dprint('CHIS-CAM: stable invalid logo and header checksum; probing BANK signature')
+    return True
+
+
 def _analyze(device, index, profile):
     device.SetProgress(dict(action='INITIALIZE', method='DETECT_CART', abortable=False))
     with _session(device, profile):
         baseline, chip = _identify(device, profile)
-        raw = device.ReadROMHeader()
-        if not raw or len(raw) != 0x180:
-            raise SessionError('Incomplete ROM header.')
+        raw = _read_header(device)
         header = RomFileDMG.GetParser(raw).GetHeader()
         header.update(raw=raw, flash_type=index, has_rtc=False, rtc_dict={}, rtc_string='')
     # The flash-mode A000 window is a status register, not a save chip. Never
@@ -403,18 +436,16 @@ def plugin_entry():
             device.INFO['detect_cart'] = False
             if device.CanPowerCycleCart():
                 device.CartPowerOn()
-            hint = device.ReadROM(0x134, 0x1C)
-            if not hint or len(hint) != 0x1C:
-                raise SessionError('Incomplete ROM header.')
-            if hint.startswith(TITLE):
+            raw = _read_header(device)
+            if raw.startswith(TITLE, 0x134):
                 return _analyze(device, index, profile)
-            if hint[0x13] == 0xFC or hint == b'\xff' * 28:
+            if _probe_candidate(device, raw):
                 try:
                     return _analyze(device, index, profile)
                 except NoSignature:
-                    # A retail camera or another erased NOR. Never fall back
-                    # on cancellation, I/O failure, or a partial bank match.
-                    pass
+                    # Never fall back on cancellation, I/O failure, a partial
+                    # BANK match or an unexpected NOR ID.
+                    dprint('CHIS-CAM: no BANK signature; using standard detection')
             if _beggar(device):
                 with _voltage_guard(device):
                     return detect(device, dict(args, limitVoltage=True))
