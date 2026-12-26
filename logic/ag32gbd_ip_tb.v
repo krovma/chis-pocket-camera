@@ -7,6 +7,8 @@ reg           i_sys_clock = 1;
 reg           i_bus_clock = 1;
 
 wire          i_cart_clk;
+wire          i_sensor_xck, i_sensor_start, i_sensor_reset;
+reg           i_sensor_read = 0;
 reg   [15:0]  i_cart_a;
 wire  [7:0]   i_cart_d;
 reg           i_cart_nCS = 1;
@@ -30,6 +32,10 @@ ag32gbd_ip gbd_inst(
     .top_A(i_cart_a),
     .top_D(i_cart_d),
     .top_CLK(i_cart_clk),
+    .top_SENS_XCK(i_sensor_xck),
+    .top_SENS_START(i_sensor_start),
+    .top_SENS_RESET(i_sensor_reset),
+    .top_SENS_READ(i_sensor_read),
     .top_nWR(i_cart_nWR),
     .top_nRD(i_cart_nRD),
     .top_nCS(i_cart_nCS),
@@ -71,6 +77,27 @@ always @(posedge gb_clk_div2) begin
 end
 
 assign i_cart_clk = gb_clk_div4;
+
+// Model the sensor's READ window independently of the camera FSM.
+integer sensor_delay = 0;
+integer sensor_pixels = 0;
+always @(posedge i_sensor_xck) begin
+    if (!i_sensor_reset) begin
+        sensor_delay <= 0;
+        sensor_pixels <= 0;
+        i_sensor_read <= 0;
+    end else if (i_sensor_start) begin
+        sensor_delay <= {gbd_inst.gbdcam.Reg_A002, gbd_inst.gbdcam.Reg_A003} * 8 + 3;
+        sensor_pixels <= gbd_inst.gbdcam.Reg_A001[7] ? 16128 : 16384;
+        i_sensor_read <= 0;
+    end else if (sensor_delay > 0) begin
+        sensor_delay <= sensor_delay - 1;
+        i_sensor_read <= (sensor_delay == 1);
+    end else if (sensor_pixels > 0) begin
+        sensor_pixels <= sensor_pixels - 1;
+        i_sensor_read <= (sensor_pixels > 1);
+    end
+end
 
 integer cnt_ready;
 always @(negedge i_resetn or posedge i_sys_clock) begin

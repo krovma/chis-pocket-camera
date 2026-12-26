@@ -13,7 +13,7 @@ module ag32gbd_ip (
     output tri0 [22:14] top_ROM_A,
     output tri0        top_ROM_nCS,
     output tri0        top_SENS_LOAD,
-    output tri0        top_SENS_READ,
+    input              top_SENS_READ,
     output tri0        top_SENS_RESET,
     output tri0        top_SENS_SIN,
     output tri0        top_SENS_START,

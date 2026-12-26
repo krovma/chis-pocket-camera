@@ -37,15 +37,9 @@ module ag32gbd_cam (
     output reg Sens_LOAD,
     output reg Sens_RESET,
     output Sens_XCK,
-    output reg Sens_READ,
+    input Sens_READ,
     output reg Cam_Capture_Finish
 );
-
-// input params
-wire [18:0] exposure_steps_xck = {Reg_A002[7:0], Reg_A003[7:0], 3'b000}; // ((A002 << 8) + A003) * 8
-wire Nbit = Reg_A001[7];
-wire [14:0] reading_xck = Nbit ? 15'd16128 : 15'd16384;
-//wire [14:0] reading_xck = 15'd16384;
 
 function [7:0] Reg4;
     input [2:0] theA000;
@@ -89,7 +83,6 @@ localparam  S_RESET0    = 11'b0_00000_00001;
 localparam  S_CONFIG    = 11'b0_00000_00010;
 localparam  S_WAIT0     = 11'b0_00000_00100;
 localparam  S_START     = 11'b0_00000_01000;
-localparam  S_EXPOSURE  = 11'b0_00000_10000;
 localparam  S_WAIT1     = 11'b0_00001_00000;
 localparam  S_READ      = 11'b0_00010_00000;
 localparam  S_WAIT2     = 11'b0_00100_00000;
@@ -140,6 +133,18 @@ always @(negedge sys_resetn or posedge sys_clock) begin
 end
 assign Sens_XCK = Sens_XCK_Reg;
 
+// M64282FP drives READ. Only use the second synchronizer stage and its
+// history in the capture FSM; READ is never used as a clock.
+reg [2:0] ReadSync;
+always @(negedge sys_resetn or posedge sys_clock) begin
+    if (!sys_resetn)
+        ReadSync <= 3'b000;
+    else
+        ReadSync <= {ReadSync[1:0], Sens_READ};
+end
+wire ReadActive = ReadSync[1];
+wire ReadRise = ReadActive && !ReadSync[2];
+
 // edge detection for high speed
 reg [1:0] Last_XCK_Reg;
 always @(negedge sys_resetn or posedge sys_clock) begin
@@ -152,6 +157,13 @@ end
 
 reg [6:0] PixelX;
 reg [6:0] PixelY;
+// READ defines the frame window. Limit the image to 126 rows for N=1 or
+// 128 rows for N=0 if the sensor keeps READ high beyond the last pixel.
+wire EndOfLine = PixelX == 7'd127;
+wire EndOfBlock = EndOfLine && (PixelY[2:0] == 3'b111);
+wire LastPixel = EndOfLine && (PixelY == (Reg_A001[7] ? 7'd125 : 7'd127));
+wire XckRise = !Last_XCK_Reg[1] && Last_XCK_Reg[0];
+
 reg SampleStart;
 reg RequestSampleStart;
 reg [6:0] SampleWaitCnt;
@@ -188,16 +200,12 @@ reg [10:0] main_state;
 reg [2:0] config_state;
 reg [10:0] config_bit_state;
 reg need_load_sig;
-reg [23:0] counter_read;
 reg [1:0] small_counter;
-reg [18:0] exposure_counter;
 reg [7:0] write_offset_cnt;
 
 always @(negedge sys_resetn or posedge sys_clock) begin
     if (!sys_resetn) begin
         // internal states
-        counter_read <= 0;
-        exposure_counter <= 0;
         main_state <= S_IDLE;
         config_state <= S_CONFIG_R1;
         reset_pulse_send <= 0;
@@ -223,18 +231,16 @@ always @(negedge sys_resetn or posedge sys_clock) begin
         Sens_SIN <= 0;
         Sens_LOAD <= 0;
         Sens_RESET <= 1'b1;
-        Sens_READ <= 0;
 
     end else if (Cam_Capture) begin
         case(main_state)
         S_IDLE: begin
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin // sync at posedge of xck
+            if (XckRise) begin // sync at posedge of xck
                 Cam_Capture_Finish <= 1'b0;
                 Sens_START <= 0;
                 Sens_SIN <= 0;
                 Sens_LOAD <= 0;
                 Sens_RESET <= 1'b1;
-                Sens_READ <= 0;
                 BlockBufferDataReady <= 0;
                 main_state <= S_RESET0;
             end
@@ -249,7 +255,6 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                     reset_pulse_send <= 1'b1;
                 end else begin
                     Sens_RESET <= 1'b1;
-                    counter_read <= 0;
                     Sens_LOAD <= 0;
                     need_load_sig <= 0;
                     main_state <= S_CONFIG;
@@ -279,7 +284,7 @@ always @(negedge sys_resetn or posedge sys_clock) begin
                     S_CONFIG_R0: Sens_SIN <= | (DataReg0[10:0] & config_bit_state[10:0]);
                     default: Sens_SIN <= 0;
                 endcase
-            end else if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin // xck pos
+            end else if (XckRise) begin // xck pos
                 if (config_bit_state == S_CONFIG_BIT_D0) begin
                     if (config_state != S_CONFIG_R0) begin
                         config_bit_state <= S_CONFIG_BIT_A2;
@@ -315,9 +320,8 @@ always @(negedge sys_resetn or posedge sys_clock) begin
         end
 
         S_WAIT0: begin
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin
+            if (XckRise) begin
                 main_state <= S_START;
-                exposure_counter <= 0;
                 Sens_START <= 0;
             end
         end
@@ -327,105 +331,60 @@ always @(negedge sys_resetn or posedge sys_clock) begin
             if (Last_XCK_Reg[1] && !Last_XCK_Reg[0]) begin
                 if (!Sens_START) begin
                     Sens_START <= 1'b1;
-                    exposure_counter <= 0;
                 end else begin
                     Sens_START <= 0;
-                    // At C=0 the first exposure tick would already be past
-                    // the target. Keep START intact and take the normal read delay.
-                    if (exposure_steps_xck == 0) begin
-                        small_counter <= 0;
-                        main_state <= S_WAIT1;
-                    end else begin
-                        exposure_counter <= 19'd1;
-                        main_state <= S_EXPOSURE;
-                    end
-                end
-            end
-        end
-
-        S_EXPOSURE: begin
-            Sens_READ <= 0;
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin
-                if (exposure_counter == exposure_steps_xck) begin
+                    // C is programmed into the sensor. For every exposure,
+                    // including C=0, READ marks the first valid VOUT pixel.
                     main_state <= S_WAIT1;
-                    small_counter <= 0;
-                end else begin
-                    exposure_counter <= exposure_counter + 19'b1;
                 end
             end
         end
 
         S_WAIT1: begin
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin
-                if (small_counter == 2'd0) begin
-                    small_counter <= 2'd1; 
-                end else if (small_counter == 2'd1) begin
-                    PixelX <= 0;
-                    //PixelY <= Nbit ? 7'd1 : 7'd0;
-                    PixelY <= 0;
-                    FlipBuffer <= 0;
-
-                    SampleStart <= 0;
-                    RequestSampleStart <= 1'b1;
-                    SampleWaitCnt <= 0;
-                    
-                    counter_read <= 0;
-                    RequestWriteBuffer <= 0;
-                    Sens_READ <= 1'b1;
-                    small_counter <= 2'd2;
-                end else if (small_counter == 2'd2) begin
-                    // transition
-                    //debug_write_offset <= 0;
-                    write_offset_cnt <= 0;
-                    main_state <= S_READ;   
-                end
+            if (ReadRise) begin
+                PixelX <= 0;
+                PixelY <= 0;
+                FlipBuffer <= 0;
+                write_offset_cnt <= 0;
+                RequestWriteBuffer <= 0;
+                SampleStart <= 0;
+                RequestSampleStart <= 1'b1;
+                SampleWaitCnt <= 0;
+                main_state <= S_READ;
             end
         end
 
         S_READ: begin
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin
-                if (counter_read[14:0] == reading_xck[14:0]) begin
+            if (!ReadActive || (XckRise && !LastPixel)) begin
+                // READ can fall just after XCK rises. Cancel the pending
+                // settle delay before it can launch a sample outside READ.
+                SampleStart <= 0;
+                RequestSampleStart <= ReadActive;
+                SampleWaitCnt <= 0;
+
+                // Publish only complete eight-row blocks, including the
+                // last one in N=0 mode. A pending pixel has not been sampled.
+                BlockBufferDataReady <= EndOfBlock && !RequestSampleStart;
+                if (EndOfBlock && !RequestSampleStart)
+                    FlipBuffer <= ~FlipBuffer;
+
+                if (!ReadActive) begin
                     small_counter <= 0;
-                    BlockBufferDataReady <= 1'b0;
-                    Sens_READ <= 0;
                     main_state <= S_WAIT2;
                 end else begin
-                    // count finished pixels
-                    counter_read[14:0] <= counter_read[14:0] + 15'd1;
-                    // start next sample
-                    SampleStart <= 0;
-                    RequestSampleStart <= 1'b1;
-                    SampleWaitCnt <= 0;
-
-                    if (PixelX == 7'd127) begin
-                        // Line finish
-                        if (PixelY[2:0] == 3'b111) begin
-                            // 8 lines finish
-                            FlipBuffer <= ~FlipBuffer;
-                            BlockBufferDataReady <= 1'b1;
-                        end
-                        PixelX <= 7'd0;
+                    PixelX <= PixelX + 7'd1;
+                    if (EndOfLine)
                         PixelY <= PixelY + 7'd1;
-                    end else begin
-                        PixelX <= PixelX + 7'd1;
-                        BlockBufferDataReady <= 0;
-                    end
                 end
-            end
-
-            // normal clock domain
-            if (!SampleStart && RequestSampleStart) begin
-                if (SampleWaitCnt > 7'd59) begin // wait 7'd59=650ns for VOUT to stablize, other options are 7'd54 for 600ns 7'd64 for 700ns (maybe dangerously slow)
+            end else if (RequestSampleStart) begin
+                // Keep the existing VOUT settling delay (~650 ns to ADC enable).
+                if (SampleWaitCnt > 7'd59) begin
                     SampleStart <= 1'b1;
                     RequestSampleStart <= 0;
                     SampleWaitCnt <= 0;
                 end else begin
                     SampleWaitCnt <= SampleWaitCnt + 7'd1;
                 end
-                // if (Last_XCK_Reg[1] && !Last_XCK_Reg[0]) begin
-                //     SampleStart <= 1'b1;
-                //     RequestSampleStart <= 0;
-                // end
             end
 
             if (SampleDone && SampleStart) begin
@@ -447,12 +406,8 @@ always @(negedge sys_resetn or posedge sys_clock) begin
         end
 
         S_WAIT2: begin
-            if (!Last_XCK_Reg[1] && Last_XCK_Reg[0]) begin
-                if (small_counter == 2'd1) begin
-                    //FlipBuffer <= ~FlipBuffer;
-                end else if (small_counter == 2'd2) begin
-                    //BlockBufferDataReady <= 1'b1; // finish last block
-                end else if (small_counter == 2'd3) begin
+            if (XckRise) begin
+                if (small_counter == 2'd3) begin
                     main_state <= S_RESET1;
                     reset_pulse_send <= 0;
                 end
@@ -484,8 +439,6 @@ always @(negedge sys_resetn or posedge sys_clock) begin
             end
         end
         default: begin
-            counter_read <= 0;
-            exposure_counter <= 0; 
             main_state <= S_IDLE;
             config_state <= S_CONFIG_R1;
             config_bit_state <= S_CONFIG_BIT_A2;

@@ -25,36 +25,35 @@ wire [11:0] adc_db;
 wire adc_eoc;
 (* preserve, noprune *) reg [11:0] AdcOutput;
 
-// R8 = 470 ohm, HIGHLIGHT_COMPRESS. For 12-bit ADC x (3.3 V), the Q3 base b is linear
-// between (0,9472), (3072,21760), (3328,24576), (3712,27648), then +14/code up to 32760.
-// q = b up to P = 172*128; above P, q = P + floor((94*(b-P) + 50)/100).
-// Only floor(q/128) reaches the 8-bit matrix. The fixed-point slopes and
-// intercepts below preserve every code transition without a divider.
-// S_OUTPUT computes the lines in parallel. On the next edge, regSampleDone
-// latches the shade and starts the existing SampleDone pulse.
-reg [7:0] LowCode;
-reg [20:0] MidQ13;
-reg [19:0] UpperQ12, HighlightQ12;
-reg BelowMid, BelowUpper, BelowHighlight, BelowClip;
+// READ input, 3.3 V full scale. All matrix phases use the same response.
+// Q7 slopes 5/4/6 reduce midtones by 2 codes at x=3328. Above 3856:
+//   q = 22000 +  32*(x - 3856)  for x < 4032
+//   q = 27632 +   8*(x - 4032)  for x < 4080
+//   q = 28016 + 320*(x - 4080)  to full scale, clamped to code 255.
+// Evaluate all segments in S_OUTPUT. Compare on the existing next clock.
+reg [14:0] BaseQ7, MidLowQ7, MidHighQ7, HighlightQ7, ShoulderQ7;
+reg [15:0] WhiteQ7;
+reg UseMidLow, UseMidHigh, UseHighlight, UseShoulder, UseWhite;
 
 always @(posedge sys_clock) begin
-    LowCode      <= 8'd74 + AdcOutput[11:5];
-    // In each active segment the omitted high bits are constant. Fold the
-    // offsets into the intercepts so only the varying bits enter the multipliers.
-    MidQ13       <= {8'd170, 13'd1120}                      + 10'd661 * AdcOutput[7:0];
-    UpperQ12     <= ({8'd190, 12'd3200} - 20'd241*20'd256) +  8'd241 * AdcOutput[9:0];
-    HighlightQ12 <= ({8'd213, 12'd1520} - 20'd421*20'd128) +  9'd421 * AdcOutput[8:0];
-
-    BelowMid       <= AdcOutput < 12'd3084; // First code above 170
-    BelowUpper     <= AdcOutput < 12'd3328;
-    BelowHighlight <= AdcOutput < 12'd3712;
-    BelowClip      <= AdcOutput < 12'd4069; // First code at 250
+    BaseQ7      <= 15'd2720  + 15'd5  * AdcOutput;
+    MidLowQ7    <= 15'd5792  + 15'd4  * AdcOutput;
+    MidHighQ7   <= 15'd6 * AdcOutput - 15'd864;
+    HighlightQ7 <= 15'd21488 + 15'd32 * AdcOutput[7:0];
+    ShoulderQ7  <= 15'd27632 + 15'd8  * AdcOutput[5:0];
+    WhiteQ7     <= 16'd28016 + 16'd320 * AdcOutput[3:0];
+    UseMidLow   <= (AdcOutput >= 12'd3072) && (AdcOutput < 12'd3328);
+    UseMidHigh  <= (AdcOutput >= 12'd3328) && (AdcOutput < 12'd3584);
+    UseHighlight <= AdcOutput >= 12'd3856;
+    UseShoulder <= AdcOutput >= 12'd4032;
+    UseWhite    <= AdcOutput >= 12'd4080;
 end
 
-wire [7:0] AdjustedADC = BelowMid       ? LowCode :
-                         BelowUpper     ? MidQ13[20:13] :
-                         BelowHighlight ? UpperQ12[19:12] :
-                         BelowClip      ? HighlightQ12[19:12] : 8'd250;
+wire [7:0] AdjustedADC = UseWhite     ? (WhiteQ7[15] ? 8'hff : WhiteQ7[14:7]) :
+                         UseShoulder  ? ShoulderQ7[14:7] :
+                         UseHighlight ? HighlightQ7[14:7] :
+                         UseMidHigh   ? MidHighQ7[14:7] :
+                         UseMidLow    ? MidLowQ7[14:7] : BaseQ7[14:7];
 
 function [1:0] Quantize;
     input [7:0] code, lo, mid, hi;
