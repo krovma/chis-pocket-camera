@@ -378,7 +378,10 @@
                 <figcaption data-en="This message means the FRAM passed the stress test with no faults detected.">出现此提示，表示 FRAM 已通过压力测试，未检测到损坏。</figcaption>
               </figure>
             </li>
-            <li data-en="Click Write ROM, select the multicart ROM or a single camera ROM and wait for the erase and write operations to finish.">点击「写入 ROM」，选择打包好的合卡 ROM 或单卡 ROM，等待擦除和写入完成。</li>
+            <li>
+              <span data-en="Click Write ROM, select the multicart ROM or a single camera ROM and wait for the erase and write operations to finish.">点击「写入 ROM」，选择打包好的合卡 ROM 或单卡 ROM，等待擦除和写入完成。</span>
+              <p class="notice" data-en="If flashing fails and you’ve confirmed the connection is good, unchecking Options → Settings → Automatic Cartridge Poweroff usually resolves the issue.">如果烧录出现异常，且已确认连接正常，取消勾选「选项 → 设置 → 自动关闭卡带电源」通常可以解决问题。</p>
+            </li>
             <li>
               <span data-en="For a multicart, insert the cartridge into the console and open ">使用合卡时，将卡带插入主机，进入 </span><code>7. SRAM MANAGE</code><span data-en=" to ">，</span><a href="#restore" data-en="restore the imported save to FRAM">将打包时带入的存档恢复到 FRAM</a><span data-en=".">。</span>
               <p><span data-en="Alternatively, use Write Save Data in FlashGBX to write the save directly to FRAM. When prompted about calibration, select ">也可以在 FlashGBX 中通过「写入存档」直接写入 FRAM。出现校准数据选择框时，选择 </span><code>Restore from save data</code><span data-en=". Note that writing a save this way leaves the ⭐ marker in the menu unchanged.">。需要注意，这种写入方式不会改变菜单里的 ⭐ 标记。</span></p>
